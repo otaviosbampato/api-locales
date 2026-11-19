@@ -6,4 +6,15 @@ Os slides originais que guiaram o desenvolvimento podem ser encontrados em [Slid
 
 # Como testar a API
 
-<!-- ! Fazer. -->
+Instale as dependências e execute a API:
+
+```bash
+npm install
+npm start
+```
+
+Opcionalmente, você também pode rodar a API com live changes, com:
+
+```bash
+npm run dev
+```
