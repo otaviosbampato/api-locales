@@ -1,5 +1,6 @@
 {
   "name": "desafio-roles-fase-1",
+  "type": "module",
   "packageManager": "yarn@4.18.0",
   "scripts": {
     "start": "node src/server.js",
