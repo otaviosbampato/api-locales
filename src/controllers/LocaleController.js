@@ -9,8 +9,15 @@
 import Locale from "../models/Locale.js";
 
 class LocaleController {
-  store(req, res) {
-    res.json("local 'criado'!");
+  async store(req, res) {
+    const obj = req.body;
+    const locale = await Locale.create(obj);
+    res.json(locale);
+  }
+  async show(req, res) {
+    let name = req.body.name;
+    const obj = await Locale.findOne({ name });
+    res.json(obj);
   }
 }
 
