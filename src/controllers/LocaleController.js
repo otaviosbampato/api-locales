@@ -39,13 +39,25 @@ class LocaleController {
     }
   }
   async index(req, res) {
-    let locales = undefined;
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
+
     try {
-      locales = await Locale.find();
+      const [locales, total] = await Promise.all([
+        Locale.find().sort({ _id: 1 }).skip((page - 1) * limit).limit(limit),
+        Locale.countDocuments(),
+      ]);
+
+      return res.status(200).json({
+        data: locales,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      });
     } catch (err) {
-      return res.status(400).json({ error: err.message });
+      return res.status(500).json({ error: "Internal error" });
     }
-    return res.status(200).json(locales);
   }
   async show(req, res) {
     const { id } = req.params;
