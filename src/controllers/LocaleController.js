@@ -10,14 +10,25 @@ import Locale from "../models/Locale.js";
 
 class LocaleController {
   async store(req, res) {
-    const obj = req.body;
-    const locale = await Locale.create(obj);
-    res.json(locale);
-  }
-  async show(req, res) {
-    let name = req.body.name;
-    const obj = await Locale.findOne({ name });
-    res.json(obj);
+    const { name, category, environment, description, lat, lon } = req.body;
+
+    try {
+      const locale = await Locale.create({
+        name,
+        category,
+        environment,
+        description,
+        location: { type: "Point", coordinates: [Number(lon), Number(lat)] },
+      });
+
+      return res.status(201).json(locale);
+    } catch (err) {
+      if (err.name === "ValidationError") {
+        return res.status(400).json({ error: err.message });
+      }
+
+      return res.status(500).json({ error: "erro interno" });
+    }
   }
 }
 
