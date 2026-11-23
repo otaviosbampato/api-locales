@@ -12,7 +12,6 @@ class LocaleController {
   async store(req, res) {
     const { name, category, environment, description, lat, lon } = req.body;
 
-    // Number(null) e Number("") viram 0; aqui viram NaN para serem recusados
     const toCoordinate = (value) =>
       value === null || value === undefined || value === ""
         ? NaN
@@ -46,7 +45,24 @@ class LocaleController {
     } catch (err) {
       return res.status(400).json({ error: err.message });
     }
-    return res.status(201).json(locales);
+    return res.status(200).json(locales);
+  }
+  async show(req, res) {
+    const { id } = req.params;
+    let locale = undefined;
+    try {
+      locale = await Locale.findById(id);
+    } catch (err) {
+      if (err.name === "CastError") {
+        return res.status(400).json({ error: "Invalid ID!" });
+      }
+
+      return res.status(500).json({ error: "Internal error" });
+    }
+    if (!locale) {
+      return res.status(404).json({ error: "Locale not found!" });
+    }
+    return res.status(200).json(locale);
   }
 }
 
