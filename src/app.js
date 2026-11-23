@@ -7,7 +7,7 @@ class App {
   constructor() {
     this.server = express();
 
-    // connect()
+    connect("mongodb+srv://admin:admin@cluster0.p6nxy8f.mongodb.net/");
 
     this.middleware();
     this.routes();
