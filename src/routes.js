@@ -4,5 +4,6 @@ const routes = new Router();
 
 routes.post("/locales", LocaleController.store);
 routes.get("/locales", LocaleController.index);
+routes.get("/locales/:id", LocaleController.show);
 
 export default routes;
