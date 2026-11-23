@@ -14,7 +14,6 @@ class App {
   }
   middleware() {
     this.server.use(express.json());
-    console.log("middleware");
   }
   routes() {
     this.server.use(routes);
