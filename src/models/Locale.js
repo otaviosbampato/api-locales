@@ -40,8 +40,11 @@ const LocaleSchema = new Schema({
       required: true,
       validate: {
         validator: ([lon, lat] = []) =>
-          Math.abs(lon) <= 180 && Math.abs(lat) <= 90,
-        message: "coordenada fora do intervalo válido",
+          Number.isFinite(lon) &&
+          Number.isFinite(lat) &&
+          Math.abs(lon) <= 180 &&
+          Math.abs(lat) <= 90,
+        message: "coordenada inválida (lat/lon ausentes ou fora do intervalo)",
       },
     },
   },
