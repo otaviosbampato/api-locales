@@ -10,11 +10,17 @@ Instale as dependências, crie o arquivo de ambiente e execute a API:
 
 ```bash
 npm install
-cp .env   # depois ajuste MONGODB_URI com a URL do seu banco
+cp .env.example .env   # depois ajuste MONGODB_URI com a URL do seu banco
 npm start
 ```
 
+Variáveis de ambiente (definidas em `.env.example`):
+
+- `MONGODB_URI`: URL de conexão com o MongoDB (local ou serviço gerenciado).
+
 O arquivo `.env` fica fora do git. Para `npm run dev`, o mesmo `.env` é usado.
+
+A documentação da API está em [docs/openapi.yaml](docs/openapi.yaml) e pode ser importada no Swagger Editor ou no Insomnia.
 
 Exemplo de cadastro de um local (RN-01), via `curl` ou Insomnia (`POST http://localhost:3333/locales`, body JSON):
 
@@ -33,6 +39,32 @@ Exemplo de cadastro de um local (RN-01), via `curl` ou Insomnia (`POST http://lo
 curl -X POST http://localhost:3333/locales \
   -H "Content-Type: application/json" \
   -d '{"name":"Parque Ibirapuera","category":"park","environment":"urban","description":"Parque do bairro","lat":-23.5874,"lon":-46.6576}'
+```
+
+Leitura pública de locais (RN-02), sem autenticação:
+
+- `GET http://localhost:3333/locales`: lista os locais paginados. Retorna `200` com:
+
+  ```json
+  {
+    "data": [ { "_id": "...", "name": "Parque Ibirapuera", "...": "..." } ],
+    "page": 1,
+    "limit": 10,
+    "total": 25,
+    "totalPages": 3
+  }
+  ```
+
+  Parâmetros de query (opcionais):
+  - `page`: número da página, começa em `1` (padrão `1`).
+  - `limit`: itens por página, de `1` a `100` (padrão `10`). Valores acima de `100` são limitados a `100`.
+
+  Os locais são ordenados por `_id`, o que mantém a paginação estável entre as requisições.
+- `GET http://localhost:3333/locales/:id`: consulta um local pelo identificador. Retorna `200` com o local, `400` (`{"error": "Invalid ID!"}`) se o ID for inválido e `404` (`{"error": "Locale not found!"}`) se o local não existir.
+
+```bash
+curl "http://localhost:3333/locales?page=2&limit=5"
+curl http://localhost:3333/locales/<id>
 ```
 
 Opcionalmente, você também pode rodar a API com live changes, com:
