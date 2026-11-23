@@ -10,11 +10,17 @@ Instale as dependências, crie o arquivo de ambiente e execute a API:
 
 ```bash
 npm install
-cp .env   # depois ajuste MONGODB_URI com a URL do seu banco
+cp .env.example .env   # depois ajuste MONGODB_URI com a URL do seu banco
 npm start
 ```
 
+Variáveis de ambiente (definidas em `.env.example`):
+
+- `MONGODB_URI`: URL de conexão com o MongoDB (local ou serviço gerenciado).
+
 O arquivo `.env` fica fora do git. Para `npm run dev`, o mesmo `.env` é usado.
+
+A documentação da API está em [docs/openapi.yaml](docs/openapi.yaml) e pode ser importada no Swagger Editor ou no Insomnia.
 
 Exemplo de cadastro de um local (RN-01), via `curl` ou Insomnia (`POST http://localhost:3333/locales`, body JSON):
 
