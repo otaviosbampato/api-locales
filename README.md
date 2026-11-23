@@ -35,6 +35,32 @@ curl -X POST http://localhost:3333/locales \
   -d '{"name":"Parque Ibirapuera","category":"park","environment":"urban","description":"Parque do bairro","lat":-23.5874,"lon":-46.6576}'
 ```
 
+Leitura pública de locais (RN-02), sem autenticação:
+
+- `GET http://localhost:3333/locales`: lista os locais paginados. Retorna `200` com:
+
+  ```json
+  {
+    "data": [ { "_id": "...", "name": "Parque Ibirapuera", "...": "..." } ],
+    "page": 1,
+    "limit": 10,
+    "total": 25,
+    "totalPages": 3
+  }
+  ```
+
+  Parâmetros de query (opcionais):
+  - `page`: número da página, começa em `1` (padrão `1`).
+  - `limit`: itens por página, de `1` a `100` (padrão `10`). Valores acima de `100` são limitados a `100`.
+
+  Os locais são ordenados por `_id`, o que mantém a paginação estável entre as requisições.
+- `GET http://localhost:3333/locales/:id`: consulta um local pelo identificador. Retorna `200` com o local, `400` (`{"error": "Invalid ID!"}`) se o ID for inválido e `404` (`{"error": "Locale not found!"}`) se o local não existir.
+
+```bash
+curl "http://localhost:3333/locales?page=2&limit=5"
+curl http://localhost:3333/locales/<id>
+```
+
 Opcionalmente, você também pode rodar a API com live changes, com:
 
 ```bash
