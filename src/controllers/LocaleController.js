@@ -32,10 +32,10 @@ class LocaleController {
       return res.status(201).json(locale);
     } catch (err) {
       if (err.name === "ValidationError") {
-        return res.status(400).json({ error: err.message });
+        return res.status(400).json({ error: "Validation error" });
       }
 
-      return res.status(500).json({ error: "erro interno" });
+      return res.status(500).json({ error: "Internal error" });
     }
   }
   async index(req, res) {
