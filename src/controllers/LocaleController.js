@@ -39,6 +39,15 @@ class LocaleController {
       return res.status(500).json({ error: "erro interno" });
     }
   }
+  async index(req, res) {
+    let locales = undefined;
+    try {
+      locales = await Locale.find();
+    } catch (err) {
+      return res.status(400).json({ error: err.message });
+    }
+    return res.status(201).json(locales);
+  }
 }
 
 export default new LocaleController();
