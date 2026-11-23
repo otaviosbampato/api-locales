@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: Desafio Rolês API
+  version: 1.0.0
+  description: API pública para cadastro e consulta de locais ao ar livre.
+servers:
+  - url: http://localhost:3333
+paths:
+  /locales:
+    post:
+      summary: Cadastra um local (RN-01)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocaleInput"
+      responses:
+        "201":
+          description: Local criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Locale"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      summary: Lista os locais, paginados (RN-02)
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Número da página, a partir de 1. Valores inválidos usam 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Itens por página, de 1 a 100. Valores inválidos usam 10 e acima de 100 é limitado a 100.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Página de locais
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalePage"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /locales/{id}:
+    get:
+      summary: Consulta um local pelo identificador (RN-02)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 6b044af40ffca8b2224f1034
+      responses:
+        "200":
+          description: Local encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Locale"
+        "400":
+          description: Identificador inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Invalid ID!
+        "404":
+          description: Local não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Locale not found!
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  schemas:
+    LocaleInput:
+      type: object
+      required: [name, category, environment, description, lat, lon]
+      properties:
+        name:
+          type: string
+          example: Parque Ibirapuera
+        category:
+          type: string
+          enum: [trail, waterfall, peak, camp_site, viewpoint, beach, nature_reserve, lake, park, botanical_garden]
+          example: park
+        environment:
+          type: string
+          enum: [nature, urban]
+          description: Deve ser compatível com a categoria (ver tabela na spec).
+          example: urban
+        description:
+          type: string
+          maxLength: 200
+          example: Parque do bairro
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+          example: -23.5874
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+          example: -46.6576
+    Locale:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 6b044af40ffca8b2224f1034
+        name:
+          type: string
+        category:
+          type: string
+        environment:
+          type: string
+        description:
+          type: string
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [Point]
+            coordinates:
+              type: array
+              description: "[lon, lat] (GeoJSON)"
+              items:
+                type: number
+              example: [-46.6576, -23.5874]
+        __v:
+          type: integer
+    LocalePage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Locale"
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          description: Total de locais cadastrados.
+          example: 25
+        totalPages:
+          type: integer
+          example: 3
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+  responses:
+    ValidationError:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Validation error
+    InternalError:
+      description: Erro interno
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Internal error
