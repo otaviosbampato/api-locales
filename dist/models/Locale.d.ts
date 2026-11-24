@@ -1,5 +1,5 @@
 import { Document } from "mongoose";
-interface ILocale extends Document {
+export interface ILocale extends Document {
     name: string;
     category: string;
     environment: string;

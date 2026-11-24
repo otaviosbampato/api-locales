@@ -1,17 +1,19 @@
-import express from "express";
-import routes from "./routes.js";
-class App {
-    constructor() {
-        this.server = express();
-        this.middleware();
-        this.routes();
-    }
-    middleware() {
-        this.server.use(express.json());
-    }
-    routes() {
-        this.server.use(routes);
-    }
-}
-export default new App().server;
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+import { Module } from "@nestjs/common";
+import { LocaleController } from "./controllers/LocaleController.js";
+import { LocaleService } from "./services/LocaleService.js";
+let AppModule = class AppModule {
+};
+AppModule = __decorate([
+    Module({
+        controllers: [LocaleController],
+        providers: [LocaleService],
+    })
+], AppModule);
+export { AppModule };
 //# sourceMappingURL=app.js.map
