@@ -1,6 +1,17 @@
-import { Schema, model } from "mongoose";
+import { Schema, model, Document } from "mongoose";
 
-const ENVIRONMENTS_BY_CATEGORY = {
+interface ILocale extends Document {
+  name: string;
+  category: string;
+  environment: string;
+  description: string;
+  location: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+}
+
+const ENVIRONMENTS_BY_CATEGORY: Record<string, string[]> = {
   trail: ["nature"],
   waterfall: ["nature"],
   peak: ["nature"],
@@ -25,7 +36,7 @@ const LocaleSchema = new Schema({
     required: true,
     enum: ["nature", "urban"],
     validate: {
-      validator(value) {
+      validator(this: ILocale, value: string) {
         return ENVIRONMENTS_BY_CATEGORY[this.category]?.includes(value) ?? true;
       },
       message: "ambiente incompatível com a categoria",
@@ -34,12 +45,11 @@ const LocaleSchema = new Schema({
   description: { type: String, required: true, trim: true, maxlength: 200 },
   location: {
     type: { type: String, enum: ["Point"], required: true, default: "Point" },
-    // [lon, lat], formato GeoJSON
     coordinates: {
       type: [Number],
       required: true,
       validate: {
-        validator: ([lon, lat] = []) =>
+        validator: ([lon, lat]: number[] = []) =>
           Number.isFinite(lon) &&
           Number.isFinite(lat) &&
           Math.abs(lon) <= 180 &&
@@ -52,4 +62,4 @@ const LocaleSchema = new Schema({
 
 LocaleSchema.index({ location: "2dsphere" });
 
-export default model("Locale", LocaleSchema);
+export default model<ILocale>("Locale", LocaleSchema);
