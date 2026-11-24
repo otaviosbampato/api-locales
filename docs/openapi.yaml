@@ -189,6 +189,39 @@ paths:
                 error: Locale was already edited today!
         "500":
           $ref: "#/components/responses/InternalError"
+    delete:
+      summary: Exclui um local (RN-06)
+      description: Exclui fisicamente um local existente (*hard delete*).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador MongoDB ObjectID válido (24 caracteres hexadecimais).
+          schema:
+            type: string
+            pattern: '^[a-f\d]{24}$'
+            example: 6b044af40ffca8b2224f1034
+      responses:
+        "204":
+          description: Local excluído com sucesso
+        "400":
+          description: Identificador inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Invalid ID!
+        "404":
+          description: Local não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Locale not found!
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   schemas:
     LocaleInput:

@@ -132,6 +132,13 @@ npm run dev
 - Segunda edição no mesmo dia retorna `409`
 - Na próxima data UTC, local pode ser editado novamente
 
+### RN-06: Exclusão de Local
+
+- O local pode ser excluído fisicamente por meio de `DELETE /locales/{id}`
+- Resposta `204` com corpo vazio se excluído
+- Resposta `400` se o ID não for um ObjectID válido
+- Resposta `404` se o local não existir
+
 ## 📌 Tabela de Endpoints
 
 | Método | Endpoint                   | Descrição                         | Status                                               |
@@ -140,6 +147,7 @@ npm run dev
 | GET    | `/locales?page=1&limit=10` | Lista locais paginados (RN-02)    | 200 OK                                               |
 | GET    | `/locales/{id}`            | Consulta um local pelo ID (RN-02) | 200 OK, 400 Bad Request, 404 Not Found               |
 | PUT    | `/locales/{id}`            | Atualiza um local (RN-04, RN-05)  | 200 OK, 400 Bad Request, 404 Not Found, 409 Conflict |
+| DELETE | `/locales/{id}`            | Exclui um local (RN-06)           | 204 No Content, 400 Bad Request, 404 Not Found       |
 
 ## 📚 Documentação da API
 
@@ -264,6 +272,26 @@ curl -X PUT http://localhost:3333/locales/6b044af40ffca8b2224f1034 \
 
 ```json
 { "error": "Locale was already edited today!" }
+```
+
+### DELETE /locales/{id} (Exclusão)
+
+```bash
+curl -i -X DELETE http://localhost:3333/locales/6b044af40ffca8b2224f1034
+```
+
+**Resposta (204):** Local excluído, sem corpo na resposta.
+
+**Resposta (400):** ID inválido
+
+```json
+{ "error": "Invalid ID!" }
+```
+
+**Resposta (404):** Local não encontrado
+
+```json
+{ "error": "Locale not found!" }
 ```
 
 ## ⚠️ Erros Comuns
