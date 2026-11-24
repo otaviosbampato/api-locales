@@ -9,6 +9,35 @@ paths:
   /locales:
     post:
       summary: Cadastra um local (RN-01)
+      description: |
+        Cria um novo local de "rolê" com validação de categoria, ambiente, e duplicidade.
+        
+        **Validações (RN-01):**
+        - `name`: obrigatório, string não-vazia, 1–255 caracteres
+        - `category`: uma das 10 categorias válidas
+        - `environment`: "nature" ou "urban", compatível com a categoria (ver matriz abaixo)
+        - `description`: 1–200 caracteres
+        - Coordenadas: lat [-90, 90], lon [-180, 180]
+        
+        **Matriz de compatibilidade categoria/ambiente:**
+        | Categoria | Ambientes |
+        |-----------|-----------|
+        | trail | nature |
+        | waterfall | nature |
+        | peak | nature |
+        | camp_site | nature |
+        | viewpoint | nature, urban |
+        | beach | nature, urban |
+        | nature_reserve | nature, urban |
+        | lake | nature, urban |
+        | park | urban |
+        | botanical_garden | urban |
+        
+        **Duplicidade (RN-03):**
+        Recusa o cadastro com `409` se existe local da mesma `category` a até `DUPLICATE_RADIUS_METERS` metros (padrão 100m) com nome semelhante.
+        
+        **Critério de "nome semelhante":** nomes comparados após normalização (sem acentos, sem maiúsculas, sem espaços extras).
+        Exemplo: "Parque Ibirapuera" ≈ "parque  ibirapuera" (iguais); "Parque do Ibirapuera" ≠ "Parque Ibirapuera" (diferentes).
       requestBody:
         required: true
         content:
@@ -17,7 +46,7 @@ paths:
               $ref: "#/components/schemas/LocaleInput"
       responses:
         "201":
-          description: Local criado
+          description: Local criado com sucesso
           content:
             application/json:
               schema:
@@ -30,6 +59,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     get:
       summary: Lista os locais, paginados (RN-02)
+      description: Retorna página de locais ordenados por `_id` (mantém estabilidade entre requisições).
       parameters:
         - name: page
           in: query
@@ -60,12 +90,14 @@ paths:
   /locales/{id}:
     get:
       summary: Consulta um local pelo identificador (RN-02)
+      description: Retorna um local específico. ID deve ser um MongoDB ObjectID válido (24 hex).
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            pattern: '^[a-f\d]{24}$'
             example: 6b044af40ffca8b2224f1034
       responses:
         "200":
@@ -75,13 +107,70 @@ paths:
               schema:
                 $ref: "#/components/schemas/Locale"
         "400":
-          description: Identificador inválido
+          description: Identificador inválido (não é um ObjectID válido)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Invalid ID!
+        "404":
+          description: Local não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Locale not found!
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      summary: Atualiza um local (RN-04, RN-05)
+      description: |
+        Atualiza um local existente com validações idênticas ao cadastro (RN-01).
+        
+        **Limitação de edição (RN-05):**
+        Cada local pode ser editado **no máximo uma vez por dia UTC**.
+        O dia é calculado em UTC (00:00 UTC a 23:59 UTC).
+        A segunda edição no mesmo dia retorna `409`.
+        Na próxima data UTC, o local pode ser editado novamente.
+        
+        **Campo de controle:**
+        - `lastEditedAt`: armazenado no servidor; indica quando foi última edição. Não inclua no corpo da requisição.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-f\d]{24}$'
+            example: 6b044af40ffca8b2224f1034
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocaleInput"
+      responses:
+        "200":
+          description: Local atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Locale"
+        "400":
+          description: ID inválido ou dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                invalid_id:
+                  value:
+                    error: Invalid ID!
+                validation_error:
+                  value:
+                    error: Validation error
         "404":
           description: Local não encontrado
           content:
@@ -100,30 +189,29 @@ paths:
                 error: Locale was already edited today!
         "500":
           $ref: "#/components/responses/InternalError"
-    put:
-      summary: Atualiza um local (RN-04)
+    delete:
+      summary: Exclui um local (RN-06)
+      description: Exclui fisicamente um local existente (*hard delete*).
       parameters:
         - name: id
           in: path
           required: true
+          description: Identificador MongoDB ObjectID válido (24 caracteres hexadecimais).
           schema:
             type: string
+            pattern: '^[a-f\d]{24}$'
             example: 6b044af40ffca8b2224f1034
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LocaleInput"
       responses:
-        "200":
-          description: Local atualizado
+        "204":
+          description: Local excluído com sucesso
+        "400":
+          description: Identificador inválido
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Locale"
-        "400":
-          $ref: "#/components/responses/ValidationError"
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Invalid ID!
         "404":
           description: Local não encontrado
           content:
@@ -142,6 +230,51 @@ components:
       properties:
         name:
           type: string
+          minLength: 1
+          maxLength: 255
+          example: Parque Ibirapuera
+          description: Nome do local (não inclua espaços extras)
+        category:
+          type: string
+          enum: [trail, waterfall, peak, camp_site, viewpoint, beach, nature_reserve, lake, park, botanical_garden]
+          example: park
+          description: Categoria do local (ver matriz de compatibilidade em POST /locales)
+        environment:
+          type: string
+          enum: [nature, urban]
+          example: urban
+          description: Ambiente do local; deve ser compatível com a categoria (ver matriz de compatibilidade)
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Parque do bairro
+          description: Descrição breve do local
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+          example: -23.5874
+          description: Latitude em WGS84
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+          example: -46.6576
+          description: Longitude em WGS84
+    Locale:
+      type: object
+      required: [_id, name, category, environment, description, location]
+      properties:
+        _id:
+          type: string
+          pattern: '^[a-f\d]{24}$'
+          example: 6b044af40ffca8b2224f1034
+          description: Identificador único (MongoDB ObjectID)
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
           example: Parque Ibirapuera
         category:
           type: string
@@ -150,78 +283,79 @@ components:
         environment:
           type: string
           enum: [nature, urban]
-          description: Deve ser compatível com a categoria (ver tabela na spec).
           example: urban
         description:
           type: string
+          minLength: 1
           maxLength: 200
           example: Parque do bairro
-        lat:
-          type: number
-          minimum: -90
-          maximum: 90
-          example: -23.5874
-        lon:
-          type: number
-          minimum: -180
-          maximum: 180
-          example: -46.6576
-    Locale:
-      type: object
-      properties:
-        _id:
-          type: string
-          example: 6b044af40ffca8b2224f1034
-        name:
-          type: string
-        category:
-          type: string
-        environment:
-          type: string
-        description:
-          type: string
         location:
           type: object
+          required: [type, coordinates]
           properties:
             type:
               type: string
               enum: [Point]
+              description: Tipo GeoJSON (sempre "Point")
             coordinates:
               type: array
-              description: "[lon, lat] (GeoJSON)"
+              minItems: 2
+              maxItems: 2
               items:
                 type: number
               example: [-46.6576, -23.5874]
+              description: "[longitude, latitude] em WGS84 (ordem GeoJSON, não lat/lon)"
+        lastEditedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-11-24T14:30:00.000Z"
+          description: Data/hora UTC da última edição (null se nunca editado)
         __v:
           type: integer
+          example: 0
+          description: Versão do documento (versionamento Mongoose)
     LocalePage:
       type: object
+      required: [data, page, limit, total, totalPages]
       properties:
         data:
           type: array
           items:
             $ref: "#/components/schemas/Locale"
+          description: Array de locais da página
         page:
           type: integer
+          minimum: 1
           example: 1
+          description: Número da página atual
         limit:
           type: integer
+          minimum: 1
+          maximum: 100
           example: 10
+          description: Itens por página
         total:
           type: integer
-          description: Total de locais cadastrados.
+          minimum: 0
           example: 25
+          description: Total de locais cadastrados no banco
         totalPages:
           type: integer
+          minimum: 0
           example: 3
+          description: Total de páginas (ceil(total / limit))
     Error:
       type: object
+      required: [error]
       properties:
         error:
           type: string
+          example: Invalid ID!
+          description: Mensagem de erro
   responses:
     ValidationError:
-      description: Dados inválidos
+      description: Dados inválidos (campo ausente, tipo errado, ou valor fora do intervalo)
       content:
         application/json:
           schema:
@@ -237,7 +371,7 @@ components:
           example:
             error: Duplicate locale!
     InternalError:
-      description: Erro interno
+      description: Erro interno do servidor
       content:
         application/json:
           schema:

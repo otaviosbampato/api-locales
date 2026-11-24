@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Inject, Param, Post, Put, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
 import { LocaleService } from "../services/LocaleService.js";
 import type {
   CreateLocaleBody,
@@ -28,5 +40,11 @@ export class LocaleController {
   @Put(":id")
   update(@Param("id") id: string, @Body() body: UpdateLocaleBody) {
     return this.locales.update(id, body);
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  destroy(@Param("id") id: string) {
+    return this.locales.destroy(id);
   }
 }
