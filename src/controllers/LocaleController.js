@@ -41,7 +41,7 @@ const findDuplicate = async (locale) => {
 };
 
 class LocaleController {
-  // creates a locale; 201 with the created document, 400 if invalid, 409 if duplicated
+  // * creates a locale; 201 with the created document, 400 if invalid, 409 if duplicated
   async store(req, res) {
     const { name, category, environment, description, lat, lon } = req.body;
 
@@ -80,7 +80,7 @@ class LocaleController {
       return res.status(500).json({ error: "Internal error" });
     }
   }
-  // lists all locales; paginates by 10 by default (page, limit query params)
+  // * lists all locales; paginates by 10 by default (page, limit query params)
   async index(req, res) {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     // caps limit to avoid oversized responses
@@ -110,7 +110,7 @@ class LocaleController {
       return res.status(500).json({ error: "Internal error" });
     }
   }
-  // shows a single locale by id; 400 if the id is invalid, 404 if not found
+  // * shows a single locale by id; 400 if the id is invalid, 404 if not found
   async show(req, res) {
     const { id } = req.params;
     let locale = undefined;
@@ -127,6 +127,17 @@ class LocaleController {
       return res.status(404).json({ error: "Locale not found!" });
     }
     return res.status(200).json(locale);
+  }
+  async update(req, res) {
+    const { id } = req.params;
+    const { name, category, environment, description, lat, lon } = req.body;
+
+    // validate ID
+    // search locale
+    // validate fields (RN-01)
+    // update locale (w/out changing _id)
+    // return status 200 with updated document
+    // return errors: 400 (inválido), 404 (não encontrado), 500 (interno)
   }
 }
 
