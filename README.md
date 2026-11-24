@@ -1,6 +1,6 @@
 # Desafio Rolês API
 
-Esse repositório contém os códigos referentes ao Desafio Rolês API, do programa fellowship AI/R. Uma API pública para cadastro e consulta de atrações de "rolês" ao ar livre. A aplicação usa **NestJS** com adaptador HTTP **Express** e **Mongoose** para acessar o **MongoDB**.
+Esse repositório contém os códigos referentes ao Desafio Rolês API, do programa fellowship AI/R, contendo uma API pública para cadastro e consulta de atrações de "rolês" ao ar livre. A aplicação usa **NestJS** com adaptador HTTP **Express** e **Mongoose** para acessar o **MongoDB**.
 
 ## 📋 Arquitetura
 
@@ -36,12 +36,12 @@ cp .env.example .env
 
 **Variáveis de ambiente (`.env`):**
 
-| Variável | Descrição | Padrão | Exemplo |
-|----------|-----------|--------|---------|
-| `MONGODB_URI` | URL de conexão MongoDB | (obrigatória) | `mongodb://127.0.0.1:27017/desafio-roles` |
-| `MONGODB_DB` | Nome do banco (referência) | (obrigatória) | `desafio-roles` |
-| `PORT` | Porta HTTP | `3333` | `3333` |
-| `DUPLICATE_RADIUS_METERS` | Raio (m) para detecção de duplicidade (RN-03) | `100` | `100` |
+| Variável                  | Descrição                                     | Padrão        | Exemplo                                   |
+| ------------------------- | --------------------------------------------- | ------------- | ----------------------------------------- |
+| `MONGODB_URI`             | URL de conexão MongoDB                        | (obrigatória) | `mongodb://127.0.0.1:27017/desafio-roles` |
+| `MONGODB_DB`              | Nome do banco (referência)                    | (obrigatória) | `desafio-roles`                           |
+| `PORT`                    | Porta HTTP                                    | `3333`        | `3333`                                    |
+| `DUPLICATE_RADIUS_METERS` | Raio (m) para detecção de duplicidade (RN-03) | `100`         | `100`                                     |
 
 ### 3. MongoDB local (opcional)
 
@@ -84,43 +84,48 @@ npm run dev
 ## 📝 Requisitos Funcionais (RN)
 
 ### RN-01: Cadastro de Local
+
 - Validação de campos: `name` (1–255 chars), `category` (10 valores), `environment` (nature/urban), `description` (1–200 chars)
 - Coordenadas: lat [-90, 90], lon [-180, 180]
 - **Matriz de compatibilidade categoria/ambiente:**
 
-| Categoria | Ambientes |
-|-----------|-----------|
-| trail | nature |
-| waterfall | nature |
-| peak | nature |
-| camp_site | nature |
-| viewpoint | nature, urban |
-| beach | nature, urban |
-| nature_reserve | nature, urban |
-| lake | nature, urban |
-| park | urban |
-| botanical_garden | urban |
+| Categoria        | Ambientes     |
+| ---------------- | ------------- |
+| trail            | nature        |
+| waterfall        | nature        |
+| peak             | nature        |
+| camp_site        | nature        |
+| viewpoint        | nature, urban |
+| beach            | nature, urban |
+| nature_reserve   | nature, urban |
+| lake             | nature, urban |
+| park             | urban         |
+| botanical_garden | urban         |
 
 - Resposta: `201` com local criado; `400` se inválido; `409` se duplicado (ver RN-03)
 
 ### RN-02: Leitura Pública
+
 - Listar locais paginados (padrão: página 1, limit 10)
 - Consultar local por ID
 - Resposta: `200` se encontrado; `404` se não existe; `400` se ID inválido
 
 ### RN-03: Detecção de Duplicidade
+
 - Recusa cadastro com `409` se existe local da mesma **category** a até `DUPLICATE_RADIUS_METERS` metros (padrão 100m) com **nome semelhante**
 - **Critério de "nome semelhante"**: após normalização (sem acentos, sem maiúsculas, sem espaços extras)
-  - ✅ "Parque Ibirapuera" ≈ "parque  ibirapuera" (iguais)
+  - ✅ "Parque Ibirapuera" ≈ "parque ibirapuera" (iguais)
   - ❌ "Parque do Ibirapuera" ≠ "Parque Ibirapuera" (diferentes)
 - Limitação conhecida: checagem e gravação não são atômicas; requisições simultâneas muito próximas podem passar juntas
 
 ### RN-04: Atualização de Local
+
 - Validação idêntica a RN-01
 - ID não pode ser alterado
 - Resposta: `200` se atualizado; `404` se não existe; `400` se ID inválido ou dados inválidos; `409` se editado no mesmo dia (ver RN-05)
 
 ### RN-05: Limite de Edição por Dia
+
 - Cada local pode ser editado **máximo 1 vez por dia UTC**
 - Dia UTC: 00:00 UTC a 23:59 UTC
 - Campo `lastEditedAt` armazenado no banco (não inclua na requisição)
@@ -129,16 +134,17 @@ npm run dev
 
 ## 📌 Tabela de Endpoints
 
-| Método | Endpoint | Descrição | Status |
-|--------|----------|-----------|--------|
-| POST | `/locales` | Cadastra um local (RN-01) | 201 Created, 400 Bad Request, 409 Conflict |
-| GET | `/locales?page=1&limit=10` | Lista locais paginados (RN-02) | 200 OK |
-| GET | `/locales/{id}` | Consulta um local pelo ID (RN-02) | 200 OK, 400 Bad Request, 404 Not Found |
-| PUT | `/locales/{id}` | Atualiza um local (RN-04, RN-05) | 200 OK, 400 Bad Request, 404 Not Found, 409 Conflict |
+| Método | Endpoint                   | Descrição                         | Status                                               |
+| ------ | -------------------------- | --------------------------------- | ---------------------------------------------------- |
+| POST   | `/locales`                 | Cadastra um local (RN-01)         | 201 Created, 400 Bad Request, 409 Conflict           |
+| GET    | `/locales?page=1&limit=10` | Lista locais paginados (RN-02)    | 200 OK                                               |
+| GET    | `/locales/{id}`            | Consulta um local pelo ID (RN-02) | 200 OK, 400 Bad Request, 404 Not Found               |
+| PUT    | `/locales/{id}`            | Atualiza um local (RN-04, RN-05)  | 200 OK, 400 Bad Request, 404 Not Found, 409 Conflict |
 
 ## 📚 Documentação da API
 
 A especificação OpenAPI está em [`docs/openapi.yaml`](docs/openapi.yaml) e pode ser importada em:
+
 - **Swagger Editor**: https://editor.swagger.io
 - **Insomnia**: Menu → Import → Paste Raw Text
 - **Postman**: Import → Paste Raw Text
@@ -171,6 +177,7 @@ curl -X POST http://localhost:3333/locales \
 ```
 
 **Resposta (201):**
+
 ```json
 {
   "_id": "6b044af40ffca8b2224f1034",
@@ -194,6 +201,7 @@ curl "http://localhost:3333/locales?page=1&limit=5"
 ```
 
 **Resposta (200):**
+
 ```json
 {
   "data": [
@@ -224,11 +232,13 @@ curl http://localhost:3333/locales/6b044af40ffca8b2224f1034
 **Resposta (200):** Local encontrado (mesmo schema do POST)
 
 **Resposta (400):** ID inválido
+
 ```json
 { "error": "Invalid ID!" }
 ```
 
 **Resposta (404):** Local não encontrado
+
 ```json
 { "error": "Locale not found!" }
 ```
@@ -251,19 +261,20 @@ curl -X PUT http://localhost:3333/locales/6b044af40ffca8b2224f1034 \
 **Resposta (200):** Local atualizado com `lastEditedAt` preenchido
 
 **Resposta (409):** Já editado no dia atual
+
 ```json
 { "error": "Locale was already edited today!" }
 ```
 
 ## ⚠️ Erros Comuns
 
-| Erro | Causa | Solução |
-|------|-------|---------|
-| `400 Validation error` | Campo inválido (tipo, tamanho, range) | Verifique `name` (1–255), `description` (1–200), coordenadas, categoria/ambiente compatíveis |
-| `400 Invalid ID!` | ID não é um ObjectID MongoDB válido | Use IDs retornados pela API (24 hex chars) |
-| `404 Locale not found!` | Local não existe ou foi deletado | Verifique o ID |
-| `409 Duplicate locale!` | Local duplicado (mesma categoria, nome semelhante, distância < DUPLICATE_RADIUS_METERS) | Renomeie o local ou aumente a distância |
-| `409 Locale was already edited today!` | Tentou editar 2x no mesmo dia UTC | Aguarde até próximo dia UTC |
+| Erro                                   | Causa                                                                                   | Solução                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `400 Validation error`                 | Campo inválido (tipo, tamanho, range)                                                   | Verifique `name` (1–255), `description` (1–200), coordenadas, categoria/ambiente compatíveis |
+| `400 Invalid ID!`                      | ID não é um ObjectID MongoDB válido                                                     | Use IDs retornados pela API (24 hex chars)                                                   |
+| `404 Locale not found!`                | Local não existe ou foi deletado                                                        | Verifique o ID                                                                               |
+| `409 Duplicate locale!`                | Local duplicado (mesma categoria, nome semelhante, distância < DUPLICATE_RADIUS_METERS) | Renomeie o local ou aumente a distância                                                      |
+| `409 Locale was already edited today!` | Tentou editar 2x no mesmo dia UTC                                                       | Aguarde até próximo dia UTC                                                                  |
 
 ## 📖 Referência de Código
 
