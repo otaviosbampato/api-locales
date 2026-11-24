@@ -3,11 +3,17 @@ info:
   title: Desafio Rolês API
   version: 1.0.0
   description: API pública para cadastro e consulta de locais ao ar livre.
+tags:
+  - name: locais
+    description: Cadastro e manutenção do catálogo de locais.
+  - name: previsao
+    description: Consulta de dados meteorológicos fornecidos pelo Open-Meteo.
 servers:
   - url: http://localhost:3333
 paths:
   /locales:
     post:
+      tags: [locais]
       summary: Cadastra um local (RN-01)
       description: |
         Cria um novo local de "rolê" com validação de categoria, ambiente, e duplicidade.
@@ -58,6 +64,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
     get:
+      tags: [locais]
       summary: Lista os locais, paginados (RN-02)
       description: Retorna página de locais ordenados por `_id` (mantém estabilidade entre requisições).
       parameters:
@@ -89,6 +96,7 @@ paths:
           $ref: "#/components/responses/InternalError"
   /locales/{id}:
     get:
+      tags: [locais]
       summary: Consulta um local pelo identificador (RN-02)
       description: Retorna um local específico. ID deve ser um MongoDB ObjectID válido (24 hex).
       parameters:
@@ -125,6 +133,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
     put:
+      tags: [locais]
       summary: Atualiza um local (RN-04, RN-05)
       description: |
         Atualiza um local existente com validações idênticas ao cadastro (RN-01).
@@ -190,6 +199,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
     delete:
+      tags: [locais]
       summary: Exclui um local (RN-06)
       description: Exclui fisicamente um local existente (*hard delete*).
       parameters:
@@ -224,6 +234,7 @@ paths:
           $ref: "#/components/responses/InternalError"
   /locales/{id}/forecast:
     get:
+      tags: [previsao]
       summary: Consulta a previsão do tempo (RN-07)
       description: |
         Consulta o Open-Meteo Forecast para a coordenada do local sob demanda.
@@ -293,44 +304,60 @@ components:
         provider:
           type: string
           example: Open-Meteo
+          description: Nome do provedor de dados meteorológicos.
         attribution:
           type: string
           example: Data by Open-Meteo.com, licensed under CC BY 4.0
+          description: Atribuição exigida para os dados do Open-Meteo sob licença CC BY 4.0.
         daily:
           type: object
+          required:
+            - time
+            - precipitation_sum
+            - temperature_2m_max
+            - temperature_2m_min
+            - sunrise
+            - sunset
           properties:
             time:
               type: array
+              description: Datas do período previsto.
               items:
                 type: string
                 format: date
             precipitation_sum:
               type: array
+              description: Soma diária de precipitação em milímetros.
               items:
                 type: number
                 nullable: true
             temperature_2m_max:
               type: array
+              description: Temperatura máxima diária em graus Celsius.
               items:
                 type: number
                 nullable: true
             temperature_2m_min:
               type: array
+              description: Temperatura mínima diária em graus Celsius.
               items:
                 type: number
                 nullable: true
             sunrise:
               type: array
+              description: Horários locais de nascer do sol.
               items:
                 type: string
                 format: date-time
             sunset:
               type: array
+              description: Horários locais de pôr do sol.
               items:
                 type: string
                 format: date-time
         cached:
           type: boolean
+          description: Indica se os dados foram obtidos do cache local.
     LocaleInput:
       type: object
       required: [name, category, environment, description, lat, lon]
