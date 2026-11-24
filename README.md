@@ -1,107 +1,274 @@
 # Desafio Rolês API
 
-Esse repositório contém os códigos referentes ao Desafio Rolês API, do programa fellowship AI/R. Nele, você encontrará uma API pública para a listagem de atrações de "rolês" ao ar livre públicas. A aplicação usa NestJS com o adaptador HTTP Express e Mongoose para acessar o MongoDB.
+Esse repositório contém os códigos referentes ao Desafio Rolês API, do programa fellowship AI/R. Uma API pública para cadastro e consulta de atrações de "rolês" ao ar livre. A aplicação usa **NestJS** com adaptador HTTP **Express** e **Mongoose** para acessar o **MongoDB**.
 
-Os slides originais que guiaram o desenvolvimento podem ser encontrados em [Slides](docs/slides.md).
+## 📋 Arquitetura
 
-# Como testar a API
+- **Framework**: NestJS (TypeScript)
+- **HTTP**: Express
+- **Banco de dados**: MongoDB (com suporte a GeoJSON para busca por distância)
+- **Validação**: Zod
+- **Testes**: Node.js built-in test runner
 
-Com Node.js 20.19 ou superior e um MongoDB disponível, instale as dependências, crie o arquivo de ambiente, compile e execute a API:
+## 🔧 Pré-requisitos
+
+- **Node.js 22.x LTS** (fixado em `.nvmrc`)
+- **npm 10.9.8+**
+- **MongoDB** (local ou gerenciado, ex. Atlas)
+
+## 🚀 Setup e Instalação
+
+### 1. Instalar dependências
 
 ```bash
-npm install
-cp .env.example .env   # depois ajuste MONGODB_URI com a URL do seu banco
+npm ci
+```
+
+**Nota:** Use `npm ci` (clean install) em ambientes de CI/produção para garantir versões exatas.
+
+### 2. Configurar variáveis de ambiente
+
+Copie `.env.example` para `.env` e ajuste os valores:
+
+```bash
+cp .env.example .env
+```
+
+**Variáveis de ambiente (`.env`):**
+
+| Variável | Descrição | Padrão | Exemplo |
+|----------|-----------|--------|---------|
+| `MONGODB_URI` | URL de conexão MongoDB | (obrigatória) | `mongodb://127.0.0.1:27017/desafio-roles` |
+| `MONGODB_DB` | Nome do banco (referência) | (obrigatória) | `desafio-roles` |
+| `PORT` | Porta HTTP | `3333` | `3333` |
+| `DUPLICATE_RADIUS_METERS` | Raio (m) para detecção de duplicidade (RN-03) | `100` | `100` |
+
+### 3. MongoDB local (opcional)
+
+Se estiver usando MongoDB localmente:
+
+```bash
+# macOS (via Homebrew)
+brew services start mongodb-community
+
+# Linux (via APT)
+sudo systemctl start mongod
+
+# Docker
+docker run -d -p 27017:27017 --name mongodb mongo:latest
+```
+
+Verifique a conexão:
+
+```bash
+mongosh "mongodb://127.0.0.1:27017/desafio-roles"
+```
+
+### 4. Build e execução
+
+```bash
+# Compilar TypeScript
 npm run build
+
+# Iniciar servidor
 npm start
+# Server rodando em http://localhost:3333
 ```
 
-Variáveis de ambiente (definidas em `.env.example`):
-
-- `MONGODB_URI`: URL de conexão com o MongoDB (local ou serviço gerenciado).
-- `PORT`: porta HTTP da API. Padrão `3333`.
-- `DUPLICATE_RADIUS_METERS`: raio, em metros, usado na checagem de duplicidade (RN-03). Padrão `100`.
-
-O arquivo `.env` fica fora do git. Para `npm run dev`, o mesmo `.env` é usado.
-
-A documentação da API está em [docs/openapi.yaml](docs/openapi.yaml) e pode ser importada no Swagger Editor ou no Insomnia.
-
-Os payloads de cadastro e edição são validados com Zod antes da criação ou atualização no MongoDB. Campos, tipos, coordenadas e compatibilidade entre categoria e ambiente seguem as regras da RN-01.
-
-Exemplo de cadastro de um local (RN-01), via `curl` ou Insomnia (`POST http://localhost:3333/locales`, body JSON):
-
-```json
-{
-  "name": "Parque Ibirapuera",
-  "category": "park",
-  "environment": "urban",
-  "description": "Parque do bairro",
-  "lat": -23.5874,
-  "lon": -46.6576
-}
-```
-
-```bash
-curl -X POST http://localhost:3333/locales \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Parque Ibirapuera","category":"park","environment":"urban","description":"Parque do bairro","lat":-23.5874,"lon":-46.6576}'
-```
-
-Edição de um local (RN-04): o identificador interno não pode ser alterado. Os campos são validados da mesma forma que no cadastro.
-
-```bash
-curl -X PUT http://localhost:3333/locales/<id> \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Parque Ibirapuera","category":"park","environment":"urban","description":"Parque do bairro corrigido","lat":-23.5874,"lon":-46.6576}'
-```
-
-Retorna `200` com o local atualizado. Retorna `400` se o ID for inválido ou se o corpo não respeitar as validações da RN-01, e `404` se o local não existir.
-
-Limite de edição (RN-05): cada local pode ser editado no máximo uma vez por dia. A segunda edição no mesmo dia retorna `409` (`{"error": "Locale was already edited today!"}`). O dia é calculado em UTC (00:00 UTC a 23:59 UTC). Na próxima data em UTC, o local pode ser editado novamente.
-
-Duplicidade (RN-03): o cadastro é recusado com `409` (`{"error": "Duplicate locale!"}`) se já existir local da mesma `category` a até `DUPLICATE_RADIUS_METERS` metros (padrão `100`) com nome igual. A validação do payload roda antes da checagem, então um payload inválido continua retornando `400`.
-
-Critério de "nome semelhante": os nomes são comparados após ignorar maiúsculas, acentos e espaços extras. Exemplo: "Parque Ibirapuera" e "parque  ibirapuera" são iguais; "Parque do Ibirapuera" não é igual a "Parque Ibirapuera".
-
-Limitação conhecida: a checagem e a gravação não são atômicas. Duas requisições simultâneas de cadastro muito próximas podem passar juntas. Para o MVP isso é aceito; evitar totalmente exigiria lock ou restrição no banco.
-
-Leitura pública de locais (RN-02), sem autenticação:
-
-- `GET http://localhost:3333/locales`: lista os locais paginados. Retorna `200` com:
-
-  ```json
-  {
-    "data": [ { "_id": "...", "name": "Parque Ibirapuera", "...": "..." } ],
-    "page": 1,
-    "limit": 10,
-    "total": 25,
-    "totalPages": 3
-  }
-  ```
-
-  Parâmetros de query (opcionais):
-  - `page`: número da página, começa em `1` (padrão `1`).
-  - `limit`: itens por página, de `1` a `100` (padrão `10`). Valores acima de `100` são limitados a `100`.
-
-  Os locais são ordenados por `_id`, o que mantém a paginação estável entre as requisições.
-- `GET http://localhost:3333/locales/:id`: consulta um local pelo identificador. Retorna `200` com o local, `400` (`{"error": "Invalid ID!"}`) se o ID for inválido e `404` (`{"error": "Locale not found!"}`) se o local não existir.
-
-```bash
-curl "http://localhost:3333/locales?page=2&limit=5"
-curl http://localhost:3333/locales/<id>
-```
-
-Opcionalmente, você também pode rodar a API com live changes, com:
+Ou, para desenvolvimento com hot-reload:
 
 ```bash
 npm run dev
 ```
 
-Para executar os testes de integração HTTP:
+## 📝 Requisitos Funcionais (RN)
+
+### RN-01: Cadastro de Local
+- Validação de campos: `name` (1–255 chars), `category` (10 valores), `environment` (nature/urban), `description` (1–200 chars)
+- Coordenadas: lat [-90, 90], lon [-180, 180]
+- **Matriz de compatibilidade categoria/ambiente:**
+
+| Categoria | Ambientes |
+|-----------|-----------|
+| trail | nature |
+| waterfall | nature |
+| peak | nature |
+| camp_site | nature |
+| viewpoint | nature, urban |
+| beach | nature, urban |
+| nature_reserve | nature, urban |
+| lake | nature, urban |
+| park | urban |
+| botanical_garden | urban |
+
+- Resposta: `201` com local criado; `400` se inválido; `409` se duplicado (ver RN-03)
+
+### RN-02: Leitura Pública
+- Listar locais paginados (padrão: página 1, limit 10)
+- Consultar local por ID
+- Resposta: `200` se encontrado; `404` se não existe; `400` se ID inválido
+
+### RN-03: Detecção de Duplicidade
+- Recusa cadastro com `409` se existe local da mesma **category** a até `DUPLICATE_RADIUS_METERS` metros (padrão 100m) com **nome semelhante**
+- **Critério de "nome semelhante"**: após normalização (sem acentos, sem maiúsculas, sem espaços extras)
+  - ✅ "Parque Ibirapuera" ≈ "parque  ibirapuera" (iguais)
+  - ❌ "Parque do Ibirapuera" ≠ "Parque Ibirapuera" (diferentes)
+- Limitação conhecida: checagem e gravação não são atômicas; requisições simultâneas muito próximas podem passar juntas
+
+### RN-04: Atualização de Local
+- Validação idêntica a RN-01
+- ID não pode ser alterado
+- Resposta: `200` se atualizado; `404` se não existe; `400` se ID inválido ou dados inválidos; `409` se editado no mesmo dia (ver RN-05)
+
+### RN-05: Limite de Edição por Dia
+- Cada local pode ser editado **máximo 1 vez por dia UTC**
+- Dia UTC: 00:00 UTC a 23:59 UTC
+- Campo `lastEditedAt` armazenado no banco (não inclua na requisição)
+- Segunda edição no mesmo dia retorna `409`
+- Na próxima data UTC, local pode ser editado novamente
+
+## 📌 Tabela de Endpoints
+
+| Método | Endpoint | Descrição | Status |
+|--------|----------|-----------|--------|
+| POST | `/locales` | Cadastra um local (RN-01) | 201 Created, 400 Bad Request, 409 Conflict |
+| GET | `/locales?page=1&limit=10` | Lista locais paginados (RN-02) | 200 OK |
+| GET | `/locales/{id}` | Consulta um local pelo ID (RN-02) | 200 OK, 400 Bad Request, 404 Not Found |
+| PUT | `/locales/{id}` | Atualiza um local (RN-04, RN-05) | 200 OK, 400 Bad Request, 404 Not Found, 409 Conflict |
+
+## 📚 Documentação da API
+
+A especificação OpenAPI está em [`docs/openapi.yaml`](docs/openapi.yaml) e pode ser importada em:
+- **Swagger Editor**: https://editor.swagger.io
+- **Insomnia**: Menu → Import → Paste Raw Text
+- **Postman**: Import → Paste Raw Text
+
+## 🧪 Testes
+
+Executar testes de integração HTTP (usa MongoDB temporário):
 
 ```bash
 npm test
 ```
 
-Os testes usam um MongoDB temporário isolado; na primeira execução, o
-`mongodb-memory-server` pode precisar baixar um binário do MongoDB compatível
-com o sistema. Não é necessário configurar o banco da aplicação para os testes.
+**Nota:** Na primeira execução, `mongodb-memory-server` pode precisar baixar um binário do MongoDB compatível com seu sistema. Não é necessário configurar o banco da aplicação para os testes.
+
+## 📤 Exemplos de Uso
+
+### POST /locales (Cadastro)
+
+```bash
+curl -X POST http://localhost:3333/locales \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Parque Ibirapuera",
+    "category": "park",
+    "environment": "urban",
+    "description": "Parque do bairro",
+    "lat": -23.5874,
+    "lon": -46.6576
+  }'
+```
+
+**Resposta (201):**
+```json
+{
+  "_id": "6b044af40ffca8b2224f1034",
+  "name": "Parque Ibirapuera",
+  "category": "park",
+  "environment": "urban",
+  "description": "Parque do bairro",
+  "location": {
+    "type": "Point",
+    "coordinates": [-46.6576, -23.5874]
+  },
+  "lastEditedAt": null,
+  "__v": 0
+}
+```
+
+### GET /locales (Listagem paginada)
+
+```bash
+curl "http://localhost:3333/locales?page=1&limit=5"
+```
+
+**Resposta (200):**
+```json
+{
+  "data": [
+    {
+      "_id": "...",
+      "name": "...",
+      "category": "...",
+      "environment": "...",
+      "description": "...",
+      "location": { "type": "Point", "coordinates": [...] },
+      "lastEditedAt": null,
+      "__v": 0
+    }
+  ],
+  "page": 1,
+  "limit": 5,
+  "total": 25,
+  "totalPages": 5
+}
+```
+
+### GET /locales/{id} (Consulta por ID)
+
+```bash
+curl http://localhost:3333/locales/6b044af40ffca8b2224f1034
+```
+
+**Resposta (200):** Local encontrado (mesmo schema do POST)
+
+**Resposta (400):** ID inválido
+```json
+{ "error": "Invalid ID!" }
+```
+
+**Resposta (404):** Local não encontrado
+```json
+{ "error": "Locale not found!" }
+```
+
+### PUT /locales/{id} (Atualização)
+
+```bash
+curl -X PUT http://localhost:3333/locales/6b044af40ffca8b2224f1034 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Parque Ibirapuera",
+    "category": "park",
+    "environment": "urban",
+    "description": "Parque do bairro corrigido",
+    "lat": -23.5874,
+    "lon": -46.6576
+  }'
+```
+
+**Resposta (200):** Local atualizado com `lastEditedAt` preenchido
+
+**Resposta (409):** Já editado no dia atual
+```json
+{ "error": "Locale was already edited today!" }
+```
+
+## ⚠️ Erros Comuns
+
+| Erro | Causa | Solução |
+|------|-------|---------|
+| `400 Validation error` | Campo inválido (tipo, tamanho, range) | Verifique `name` (1–255), `description` (1–200), coordenadas, categoria/ambiente compatíveis |
+| `400 Invalid ID!` | ID não é um ObjectID MongoDB válido | Use IDs retornados pela API (24 hex chars) |
+| `404 Locale not found!` | Local não existe ou foi deletado | Verifique o ID |
+| `409 Duplicate locale!` | Local duplicado (mesma categoria, nome semelhante, distância < DUPLICATE_RADIUS_METERS) | Renomeie o local ou aumente a distância |
+| `409 Locale was already edited today!` | Tentou editar 2x no mesmo dia UTC | Aguarde até próximo dia UTC |
+
+## 📖 Referência de Código
+
+- **Slides originais**: [docs/slides.md](docs/slides.md)
+- **Schema de validação**: [src/schemas/LocaleSchema.ts](src/schemas/LocaleSchema.ts)
+- **Modelo MongoDB**: [src/models/Locale.ts](src/models/Locale.ts)
+- **Lógica de negócios**: [src/services/LocaleService.ts](src/services/LocaleService.ts)
+- **Rotas HTTP**: [src/controllers/LocaleController.ts](src/controllers/LocaleController.ts)
