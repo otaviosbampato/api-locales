@@ -1,22 +1,24 @@
 # Desafio Rolês API
 
-Esse repositório contém os códigos referentes ao Desafio Rolês API, do programa fellowship AI/R. Nele, você encontrará uma API pública para a listagem de atrações de "rolês" ao ar livre públicas.
+Esse repositório contém os códigos referentes ao Desafio Rolês API, do programa fellowship AI/R. Nele, você encontrará uma API pública para a listagem de atrações de "rolês" ao ar livre públicas. A aplicação usa NestJS com o adaptador HTTP Express e Mongoose para acessar o MongoDB.
 
 Os slides originais que guiaram o desenvolvimento podem ser encontrados em [Slides](docs/slides.md).
 
 # Como testar a API
 
-Instale as dependências, crie o arquivo de ambiente e execute a API:
+Com Node.js 20.19 ou superior e um MongoDB disponível, instale as dependências, crie o arquivo de ambiente, compile e execute a API:
 
 ```bash
 npm install
 cp .env.example .env   # depois ajuste MONGODB_URI com a URL do seu banco
+npm run build
 npm start
 ```
 
 Variáveis de ambiente (definidas em `.env.example`):
 
 - `MONGODB_URI`: URL de conexão com o MongoDB (local ou serviço gerenciado).
+- `PORT`: porta HTTP da API. Padrão `3333`.
 - `DUPLICATE_RADIUS_METERS`: raio, em metros, usado na checagem de duplicidade (RN-03). Padrão `100`.
 
 O arquivo `.env` fica fora do git. Para `npm run dev`, o mesmo `.env` é usado.
@@ -79,3 +81,13 @@ Opcionalmente, você também pode rodar a API com live changes, com:
 ```bash
 npm run dev
 ```
+
+Para executar os testes de integração HTTP:
+
+```bash
+npm test
+```
+
+Os testes usam um MongoDB temporário isolado; na primeira execução, o
+`mongodb-memory-server` pode precisar baixar um binário do MongoDB compatível
+com o sistema. Não é necessário configurar o banco da aplicação para os testes.

@@ -1,130 +1,67 @@
-import Locale from "../models/Locale.js";
-const DUPLICATE_RADIUS_METERS = Number(process.env.DUPLICATE_RADIUS_METERS) || 100;
-const normalizeName = (name) => name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, " ");
-const findDuplicate = async (locale) => {
-    const nearby = await Locale.find({
-        category: locale.category,
-        location: {
-            $near: {
-                $geometry: {
-                    type: "Point",
-                    coordinates: locale.location.coordinates,
-                },
-                $maxDistance: DUPLICATE_RADIUS_METERS,
-            },
-        },
-    }).select("name");
-    return nearby.find((other) => normalizeName(other.name) === normalizeName(locale.name));
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
-class LocaleController {
-    async store(req, res) {
-        const { name, category, environment, description, lat, lon } = req.body;
-        const toCoordinate = (value) => value === null || value === undefined || value === ""
-            ? NaN
-            : Number(value);
-        try {
-            const locale = new Locale({
-                name,
-                category,
-                environment,
-                description,
-                location: {
-                    type: "Point",
-                    coordinates: [toCoordinate(lon), toCoordinate(lat)],
-                },
-            });
-            await locale.validate();
-            if (await findDuplicate(locale)) {
-                return res.status(409).json({ error: "Duplicate locale!" });
-            }
-            await locale.save();
-            return res.status(201).json(locale);
-        }
-        catch (err) {
-            if (err.name === "ValidationError") {
-                return res.status(400).json({ error: "Validation error" });
-            }
-            return res.status(500).json({ error: "Internal error" });
-        }
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+import { Body, Controller, Get, Inject, Param, Post, Put, Query } from "@nestjs/common";
+import { LocaleService } from "../services/LocaleService.js";
+let LocaleController = class LocaleController {
+    constructor(locales) {
+        this.locales = locales;
     }
-    async index(req, res) {
-        const page = Math.max(parseInt(String(req.query.page), 10) || 1, 1);
-        const limit = Math.min(Math.max(parseInt(String(req.query.limit), 10) || 10, 1), 100);
-        try {
-            const [locales, total] = await Promise.all([
-                Locale.find()
-                    .sort({ _id: 1 })
-                    .skip((page - 1) * limit)
-                    .limit(limit),
-                Locale.countDocuments(),
-            ]);
-            return res.status(200).json({
-                data: locales,
-                page,
-                limit,
-                total,
-                totalPages: Math.ceil(total / limit),
-            });
-        }
-        catch (err) {
-            return res.status(500).json({ error: "Internal error" });
-        }
+    store(body) {
+        return this.locales.store(body);
     }
-    async show(req, res) {
-        const { id } = req.params;
-        let locale;
-        try {
-            locale = await Locale.findById(id);
-        }
-        catch (err) {
-            if (err.name === "CastError") {
-                return res.status(400).json({ error: "Invalid ID!" });
-            }
-            return res.status(500).json({ error: "Internal error" });
-        }
-        if (!locale) {
-            return res.status(404).json({ error: "Locale not found!" });
-        }
-        return res.status(200).json(locale);
+    index(query) {
+        return this.locales.index(query);
     }
-    async update(req, res) {
-        const { id } = req.params;
-        const { name, category, environment, description, lat, lon } = req.body;
-        const toCoordinate = (value) => value === null || value === undefined || value === ""
-            ? NaN
-            : Number(value);
-        try {
-            const locale = await Locale.findById(id);
-            if (!locale) {
-                return res.status(404).json({ error: "Locale not found!" });
-            }
-            locale.name = name;
-            locale.category = category;
-            locale.environment = environment;
-            locale.description = description;
-            locale.location = {
-                type: "Point",
-                coordinates: [toCoordinate(lon), toCoordinate(lat)],
-            };
-            await locale.validate();
-            await locale.save();
-            return res.status(200).json(locale);
-        }
-        catch (err) {
-            if (err.name === "CastError") {
-                return res.status(400).json({ error: "Invalid ID!" });
-            }
-            if (err.name === "ValidationError") {
-                return res.status(400).json({ error: "Validation error" });
-            }
-            return res.status(500).json({ error: "Internal error" });
-        }
+    show(id) {
+        return this.locales.show(id);
     }
-}
-export default new LocaleController();
+    update(id, body) {
+        return this.locales.update(id, body);
+    }
+};
+__decorate([
+    Post(),
+    __param(0, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], LocaleController.prototype, "store", null);
+__decorate([
+    Get(),
+    __param(0, Query()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], LocaleController.prototype, "index", null);
+__decorate([
+    Get(":id"),
+    __param(0, Param("id")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], LocaleController.prototype, "show", null);
+__decorate([
+    Put(":id"),
+    __param(0, Param("id")),
+    __param(1, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], LocaleController.prototype, "update", null);
+LocaleController = __decorate([
+    Controller("locales"),
+    __param(0, Inject(LocaleService)),
+    __metadata("design:paramtypes", [LocaleService])
+], LocaleController);
+export { LocaleController };
 //# sourceMappingURL=LocaleController.js.map

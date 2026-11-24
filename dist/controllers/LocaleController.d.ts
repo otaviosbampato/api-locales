@@ -1,11 +1,41 @@
-import { Request, Response } from "express";
-import { CreateLocaleBody, UpdateLocaleBody, LocaleParams, PaginationQuery } from "../types/index.js";
-declare class LocaleController {
-    store(req: Request<{}, {}, CreateLocaleBody>, res: Response): Promise<Response>;
-    index(req: Request<{}, {}, {}, PaginationQuery>, res: Response): Promise<Response>;
-    show(req: Request<LocaleParams>, res: Response): Promise<Response>;
-    update(req: Request<LocaleParams, {}, UpdateLocaleBody>, res: Response): Promise<Response>;
+import { LocaleService } from "../services/LocaleService.js";
+import type { CreateLocaleBody, PaginationQuery, UpdateLocaleBody } from "../types/index.js";
+export declare class LocaleController {
+    private readonly locales;
+    constructor(locales: LocaleService);
+    store(body: CreateLocaleBody): Promise<import("mongoose").Document<unknown, {}, import("../models/Locale.js").ILocale, {}, import("mongoose").DefaultSchemaOptions> & import("../models/Locale.js").ILocale & Required<{
+        _id: import("mongoose").Types.ObjectId;
+    }> & {
+        __v: number;
+    } & {
+        id: string;
+    }>;
+    index(query: PaginationQuery): Promise<{
+        data: (import("mongoose").Document<unknown, {}, import("../models/Locale.js").ILocale, {}, import("mongoose").DefaultSchemaOptions> & import("../models/Locale.js").ILocale & Required<{
+            _id: import("mongoose").Types.ObjectId;
+        }> & {
+            __v: number;
+        } & {
+            id: string;
+        })[];
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    }>;
+    show(id: string): Promise<import("mongoose").Document<unknown, {}, import("../models/Locale.js").ILocale, {}, import("mongoose").DefaultSchemaOptions> & import("../models/Locale.js").ILocale & Required<{
+        _id: import("mongoose").Types.ObjectId;
+    }> & {
+        __v: number;
+    } & {
+        id: string;
+    }>;
+    update(id: string, body: UpdateLocaleBody): Promise<import("mongoose").Document<unknown, {}, import("../models/Locale.js").ILocale, {}, import("mongoose").DefaultSchemaOptions> & import("../models/Locale.js").ILocale & Required<{
+        _id: import("mongoose").Types.ObjectId;
+    }> & {
+        __v: number;
+    } & {
+        id: string;
+    }>;
 }
-declare const _default: LocaleController;
-export default _default;
 //# sourceMappingURL=LocaleController.d.ts.map

@@ -1,22 +1,9 @@
-import express from "express";
-import routes from "./routes.js";
+import { Module } from "@nestjs/common";
+import { LocaleController } from "./controllers/LocaleController.js";
+import { LocaleService } from "./services/LocaleService.js";
 
-class App {
-  server: express.Application;
-
-  constructor() {
-    this.server = express();
-    this.middleware();
-    this.routes();
-  }
-
-  middleware(): void {
-    this.server.use(express.json());
-  }
-
-  routes(): void {
-    this.server.use(routes);
-  }
-}
-
-export default new App().server;
+@Module({
+  controllers: [LocaleController],
+  providers: [LocaleService],
+})
+export class AppModule {}
