@@ -24,6 +24,8 @@ paths:
                 $ref: "#/components/schemas/Locale"
         "400":
           $ref: "#/components/responses/ValidationError"
+        "409":
+          $ref: "#/components/responses/DuplicateLocale"
         "500":
           $ref: "#/components/responses/InternalError"
     get:
@@ -184,6 +186,14 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             error: Validation error
+    DuplicateLocale:
+      description: Já existe local da mesma categoria a até DUPLICATE_RADIUS_METERS metros com nome semelhante (RN-03)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Duplicate locale!
     InternalError:
       description: Erro interno
       content:

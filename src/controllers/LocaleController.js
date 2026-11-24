@@ -8,8 +8,40 @@
 
 import Locale from "../models/Locale.js";
 
+const DUPLICATE_RADIUS_METERS =
+  Number(process.env.DUPLICATE_RADIUS_METERS) || 100;
+
+// ignores case, accents and extra spaces
+const normalizeName = (name) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+
+// finds a locale of the same category within the radius with the same name
+const findDuplicate = async (locale) => {
+  const nearby = await Locale.find({
+    category: locale.category,
+    location: {
+      $near: {
+        $geometry: {
+          type: "Point",
+          coordinates: locale.location.coordinates,
+        },
+        $maxDistance: DUPLICATE_RADIUS_METERS,
+      },
+    },
+  }).select("name");
+
+  return nearby.find(
+    (other) => normalizeName(other.name) === normalizeName(locale.name),
+  );
+};
+
 class LocaleController {
-  // creates a locale; returns 201 with the created document
+  // creates a locale; 201 with the created document, 400 if invalid, 409 if duplicated
   async store(req, res) {
     const { name, category, environment, description, lat, lon } = req.body;
 
@@ -19,7 +51,7 @@ class LocaleController {
         : Number(value);
 
     try {
-      const locale = await Locale.create({
+      const locale = new Locale({
         name,
         category,
         environment,
@@ -29,6 +61,15 @@ class LocaleController {
           coordinates: [toCoordinate(lon), toCoordinate(lat)],
         },
       });
+
+      // validates before the duplicate check so invalid payloads never get a 409
+      await locale.validate();
+
+      if (await findDuplicate(locale)) {
+        return res.status(409).json({ error: "Duplicate locale!" });
+      }
+
+      await locale.save();
 
       return res.status(201).json(locale);
     } catch (err) {

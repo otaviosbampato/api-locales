@@ -17,6 +17,7 @@ npm start
 Variáveis de ambiente (definidas em `.env.example`):
 
 - `MONGODB_URI`: URL de conexão com o MongoDB (local ou serviço gerenciado).
+- `DUPLICATE_RADIUS_METERS`: raio, em metros, usado na checagem de duplicidade (RN-03). Padrão `100`.
 
 O arquivo `.env` fica fora do git. Para `npm run dev`, o mesmo `.env` é usado.
 
@@ -40,6 +41,12 @@ curl -X POST http://localhost:3333/locales \
   -H "Content-Type: application/json" \
   -d '{"name":"Parque Ibirapuera","category":"park","environment":"urban","description":"Parque do bairro","lat":-23.5874,"lon":-46.6576}'
 ```
+
+Duplicidade (RN-03): o cadastro é recusado com `409` (`{"error": "Duplicate locale!"}`) se já existir local da mesma `category` a até `DUPLICATE_RADIUS_METERS` metros (padrão `100`) com nome igual. A validação do payload roda antes da checagem, então um payload inválido continua retornando `400`.
+
+Critério de "nome semelhante": os nomes são comparados após ignorar maiúsculas, acentos e espaços extras. Exemplo: "Parque Ibirapuera" e "parque  ibirapuera" são iguais; "Parque do Ibirapuera" não é igual a "Parque Ibirapuera".
+
+Limitação conhecida: a checagem e a gravação não são atômicas. Duas requisições simultâneas de cadastro muito próximas podem passar juntas. Para o MVP isso é aceito; evitar totalmente exigiria lock ou restrição no banco.
 
 Leitura pública de locais (RN-02), sem autenticação:
 
