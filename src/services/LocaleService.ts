@@ -9,11 +9,17 @@ import {
 } from "@nestjs/common";
 import { Error as MongooseError } from "mongoose";
 import Locale from "../models/Locale.js";
+import {
+  localeIdSchema,
+  localeInputSchema,
+  paginationSchema,
+} from "../schemas/LocaleSchema.js";
 import type {
   CreateLocaleBody,
   PaginationQuery,
   UpdateLocaleBody,
 } from "../types/index.js";
+import { z } from "zod";
 
 const DUPLICATE_RADIUS_METERS =
   Number(process.env.DUPLICATE_RADIUS_METERS) || 100;
@@ -26,9 +32,6 @@ const normalizeName = (name: string): string =>
     .trim()
     .replace(/\s+/g, " ");
 
-const toCoordinate = (value: string | number | null | undefined): number =>
-  value === null || value === undefined || value === "" ? NaN : Number(value);
-
 const getUtcDayStart = (date = new Date()): Date =>
   new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 
@@ -38,7 +41,8 @@ export class LocaleService {
 
   async store(body: CreateLocaleBody) {
     try {
-      const { name, category, environment, description, lat, lon } = body;
+      const parsed = localeInputSchema.parse(body);
+      const { name, category, environment, description, lat, lon } = parsed;
       const locale = new Locale({
         name,
         category,
@@ -46,7 +50,7 @@ export class LocaleService {
         description,
         location: {
           type: "Point",
-          coordinates: [toCoordinate(lon), toCoordinate(lat)],
+          coordinates: [lon, lat],
         },
       });
 
@@ -79,13 +83,11 @@ export class LocaleService {
   }
 
   async index(query: PaginationQuery) {
-    const page = Math.max(parseInt(String(query.page), 10) || 1, 1);
-    const limit = Math.min(
-      Math.max(parseInt(String(query.limit), 10) || 10, 1),
-      100
-    );
-
     try {
+      const parsed = paginationSchema.parse(query);
+      const page = parsed.page ?? 1;
+      const limit = parsed.limit ?? 10;
+
       const [data, total] = await Promise.all([
         Locale.find()
           .sort({ _id: 1 })
@@ -102,6 +104,9 @@ export class LocaleService {
 
   async show(id: string) {
     try {
+      if (!localeIdSchema.safeParse(id).success) {
+        throw new BadRequestException({ error: "Invalid ID!" });
+      }
       const locale = await Locale.findById(id);
       if (!locale) {
         throw new NotFoundException({ error: "Locale not found!" });
@@ -114,7 +119,12 @@ export class LocaleService {
 
   async update(id: string, body: UpdateLocaleBody) {
     try {
-      const { name, category, environment, description, lat, lon } = body;
+      if (!localeIdSchema.safeParse(id).success) {
+        throw new BadRequestException({ error: "Invalid ID!" });
+      }
+
+      const parsed = localeInputSchema.parse(body);
+      const { name, category, environment, description, lat, lon } = parsed;
       const locale = await Locale.findById(id);
       if (!locale) {
         throw new NotFoundException({ error: "Locale not found!" });
@@ -126,7 +136,7 @@ export class LocaleService {
       locale.description = description;
       locale.location = {
         type: "Point",
-        coordinates: [toCoordinate(lon), toCoordinate(lat)],
+        coordinates: [lon, lat],
       };
 
       await locale.validate();
@@ -165,6 +175,9 @@ export class LocaleService {
   private handleError(error: unknown, handleCastError = false): never {
     if (error instanceof HttpException) {
       throw error;
+    }
+    if (error instanceof z.ZodError) {
+      throw new BadRequestException({ error: "Validation error" });
     }
     if (handleCastError && error instanceof MongooseError.CastError) {
       throw new BadRequestException({ error: "Invalid ID!" });

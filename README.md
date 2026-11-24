@@ -25,6 +25,8 @@ O arquivo `.env` fica fora do git. Para `npm run dev`, o mesmo `.env` é usado.
 
 A documentação da API está em [docs/openapi.yaml](docs/openapi.yaml) e pode ser importada no Swagger Editor ou no Insomnia.
 
+Os payloads de cadastro e edição são validados com Zod antes da criação ou atualização no MongoDB. Campos, tipos, coordenadas e compatibilidade entre categoria e ambiente seguem as regras da RN-01.
+
 Exemplo de cadastro de um local (RN-01), via `curl` ou Insomnia (`POST http://localhost:3333/locales`, body JSON):
 
 ```json

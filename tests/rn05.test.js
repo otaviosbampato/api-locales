@@ -99,3 +99,22 @@ test("RN-05: aceita edição em outro dia", async () => {
   });
   assert.equal(updated.status, 200);
 });
+
+test("RN-05: recusa payload inválido antes da edição", async () => {
+  await Locale.deleteMany({});
+  const created = await fetch(`${baseUrl}/locales`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const locale = await created.json();
+
+  const updated = await fetch(`${baseUrl}/locales/${locale._id}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...body, lat: "inválida" }),
+  });
+
+  assert.equal(updated.status, 400);
+  assert.deepEqual(await updated.json(), { error: "Validation error" });
+});

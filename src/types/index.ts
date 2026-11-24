@@ -1,10 +1,20 @@
 export interface CreateLocaleBody {
   name: string;
-  category: string;
-  environment: string;
+  category:
+    | "trail"
+    | "waterfall"
+    | "peak"
+    | "camp_site"
+    | "viewpoint"
+    | "beach"
+    | "nature_reserve"
+    | "lake"
+    | "park"
+    | "botanical_garden";
+  environment: "nature" | "urban";
   description: string;
-  lat: string | number | null | undefined;
-  lon: string | number | null | undefined;
+  lat: number;
+  lon: number;
 }
 
 export interface UpdateLocaleBody extends CreateLocaleBody {}
