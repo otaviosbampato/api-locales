@@ -44,6 +44,16 @@ curl -X POST http://localhost:3333/locales \
   -d '{"name":"Parque Ibirapuera","category":"park","environment":"urban","description":"Parque do bairro","lat":-23.5874,"lon":-46.6576}'
 ```
 
+Edição de um local (RN-04): o identificador interno não pode ser alterado. Os campos são validados da mesma forma que no cadastro.
+
+```bash
+curl -X PUT http://localhost:3333/locales/<id> \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Parque Ibirapuera","category":"park","environment":"urban","description":"Parque do bairro corrigido","lat":-23.5874,"lon":-46.6576}'
+```
+
+Retorna `200` com o local atualizado. Retorna `400` se o ID for inválido ou se o corpo não respeitar as validações da RN-01, e `404` se o local não existir.
+
 Duplicidade (RN-03): o cadastro é recusado com `409` (`{"error": "Duplicate locale!"}`) se já existir local da mesma `category` a até `DUPLICATE_RADIUS_METERS` metros (padrão `100`) com nome igual. A validação do payload roda antes da checagem, então um payload inválido continua retornando `400`.
 
 Critério de "nome semelhante": os nomes são comparados após ignorar maiúsculas, acentos e espaços extras. Exemplo: "Parque Ibirapuera" e "parque  ibirapuera" são iguais; "Parque do Ibirapuera" não é igual a "Parque Ibirapuera".
