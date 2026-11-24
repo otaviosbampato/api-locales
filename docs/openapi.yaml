@@ -92,6 +92,40 @@ paths:
                 error: Locale not found!
         "500":
           $ref: "#/components/responses/InternalError"
+    put:
+      summary: Atualiza um local (RN-04)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 6b044af40ffca8b2224f1034
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocaleInput"
+      responses:
+        "200":
+          description: Local atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Locale"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          description: Local não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Locale not found!
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   schemas:
     LocaleInput:
