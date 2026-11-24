@@ -2,6 +2,20 @@
 
 API REST pública para cadastro, consulta, atualização e exclusão de locais ao ar livre. O projeto foi desenvolvido em Node.js com TypeScript e também integra dados meteorológicos do Open-Meteo.
 
+## Entregas
+
+Este projeto implementa o desafio por completo:
+
+- **RN-01**: cadastro validado de locais;
+- **RN-02**: listagem paginada e consulta pública;
+- **RN-03**: detecção de duplicidade por categoria, nome e distância;
+- **RN-04**: atualização de locais;
+- **RN-05**: limite de uma edição por dia;
+- **RN-06**: exclusão física de locais;
+- **RN-07**: previsão do tempo no Open-Meteo, com atribuição, tratamento de falhas e cache.
+- **Testes**: cobertura automatizada das RN-01 a RN-07, com 28 testes aprovados;
+- **Documentação**: README, especificação OpenAPI, escopo do desafio e apresentação em slides.
+
 ## Sumário
 
 - [Visão geral](#visão-geral)
