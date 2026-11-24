@@ -31,7 +31,7 @@ export const ENVIRONMENTS_BY_CATEGORY: Record<
 
 export const localeInputSchema = z
   .object({
-    name: z.string().trim().min(1),
+    name: z.string().trim().min(1).max(255),
     category: z.enum(CATEGORIES),
     environment: z.enum(["nature", "urban"]),
     description: z.string().trim().min(1).max(200),

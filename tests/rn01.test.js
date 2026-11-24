@@ -84,3 +84,24 @@ test("RN-01: recusa coordenadas fora dos limites", async () => {
     assert.equal(response.status, 400);
   }
 });
+
+test("RN-01: limita o nome a 255 caracteres", async () => {
+  await Locale.deleteMany({});
+
+  const accepted = await fetch(`${baseUrl}/locales`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...parkBody, name: "A".repeat(255) }),
+  });
+  assert.equal(accepted.status, 201);
+
+  await Locale.deleteMany({});
+
+  const rejected = await fetch(`${baseUrl}/locales`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...parkBody, name: "A".repeat(256) }),
+  });
+  assert.equal(rejected.status, 400);
+  assert.deepEqual(await rejected.json(), { error: "Validation error" });
+});

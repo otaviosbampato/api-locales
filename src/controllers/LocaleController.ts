@@ -37,6 +37,11 @@ export class LocaleController {
     return this.locales.show(id);
   }
 
+  @Get(":id/forecast")
+  forecast(@Param("id") id: string) {
+    return this.locales.forecast(id);
+  }
+
   @Put(":id")
   update(@Param("id") id: string, @Body() body: UpdateLocaleBody) {
     return this.locales.update(id, body);

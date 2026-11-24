@@ -26,7 +26,7 @@ const ENVIRONMENTS_BY_CATEGORY: Record<string, string[]> = {
 };
 
 const LocaleSchema = new Schema({
-  name: { type: String, required: true, trim: true },
+  name: { type: String, required: true, trim: true, maxlength: 255 },
   category: {
     type: String,
     required: true,

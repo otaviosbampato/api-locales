@@ -6,9 +6,11 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  BadGatewayException,
 } from "@nestjs/common";
 import { Error as MongooseError } from "mongoose";
 import Locale from "../models/Locale.js";
+import WeatherCache from "../models/WeatherCache.js";
 import {
   localeIdSchema,
   localeInputSchema,
@@ -23,6 +25,15 @@ import { z } from "zod";
 
 const DUPLICATE_RADIUS_METERS =
   Number(process.env.DUPLICATE_RADIUS_METERS) || 100;
+const OPEN_METEO_BASE_URL =
+  (process.env.OPEN_METEO_BASE_URL || "https://api.open-meteo.com/v1").replace(
+    /\/$/,
+    ""
+  );
+const WEATHER_CACHE_TTL_SECONDS =
+  (Number(process.env.WEATHER_CACHE_TTL_SECONDS) > 0
+    ? Number(process.env.WEATHER_CACHE_TTL_SECONDS)
+    : 3600);
 
 const normalizeName = (name: string): string =>
   name
@@ -182,6 +193,146 @@ export class LocaleService {
       if (!locale) {
         throw new NotFoundException({ error: "Locale not found!" });
       }
+    } catch (error) {
+      this.handleError(error, true);
+    }
+  }
+
+  async forecast(id: string) {
+    try {
+      if (!localeIdSchema.safeParse(id).success) {
+        throw new BadRequestException({ error: "Invalid ID!" });
+      }
+
+      const locale = await Locale.findById(id);
+      if (!locale) {
+        throw new NotFoundException({ error: "Locale not found!" });
+      }
+
+      const [lon, lat] = locale.location.coordinates;
+      const latKey = lat.toFixed(2);
+      const lonKey = lon.toFixed(2);
+      const cacheKey = `${latKey},${lonKey}`;
+
+      try {
+        const cached = await WeatherCache.findOne({ coordinatesKey: cacheKey });
+        if (cached) {
+          return {
+            ...cached.payload,
+            cached: true,
+          };
+        }
+      } catch (error) {
+        this.logger.warn("Weather cache read failed", error);
+      }
+
+      const query = new URLSearchParams({
+        latitude: latKey,
+        longitude: lonKey,
+        daily: "precipitation_sum,temperature_2m_max,temperature_2m_min,sunrise,sunset",
+        timezone: "auto",
+      });
+
+      let response: globalThis.Response;
+      try {
+        response = await fetch(`${OPEN_METEO_BASE_URL}/forecast?${query}`, {
+          headers: { accept: "application/json" },
+          signal: AbortSignal.timeout(10_000),
+        });
+      } catch (error) {
+        this.logger.error("Open-Meteo request failed", error);
+        throw new BadGatewayException({
+          error: "Weather provider unavailable!",
+        });
+      }
+
+      if (response.status === 429) {
+        throw new HttpException(
+          { error: "Weather provider rate limit exceeded!" },
+          429
+        );
+      }
+      if (response.status >= 500) {
+        throw new BadGatewayException({
+          error: "Weather provider unavailable!",
+        });
+      }
+      if (!response.ok) {
+        throw new BadGatewayException({
+          error: "Weather provider unavailable!",
+        });
+      }
+
+      let providerPayload: unknown;
+      try {
+        providerPayload = await response.json();
+      } catch {
+        throw new BadGatewayException({
+          error: "Weather provider returned invalid data!",
+        });
+      }
+
+      if (
+        !providerPayload ||
+        typeof providerPayload !== "object" ||
+        !("daily" in providerPayload) ||
+        !providerPayload.daily ||
+        typeof providerPayload.daily !== "object"
+      ) {
+        throw new BadGatewayException({
+          error: "Weather provider returned invalid data!",
+        });
+      }
+
+      const daily = providerPayload.daily as Record<string, unknown>;
+      const requiredDailyFields = [
+        "precipitation_sum",
+        "temperature_2m_max",
+        "temperature_2m_min",
+        "sunrise",
+        "sunset",
+      ];
+      if (
+        requiredDailyFields.some(
+          (field) =>
+            !Array.isArray(daily[field]) ||
+            (daily[field] as unknown[]).length === 0
+        )
+      ) {
+        throw new BadGatewayException({
+          error: "Weather provider returned invalid data!",
+        });
+      }
+
+      const payload = {
+        provider: "Open-Meteo",
+        attribution:
+          "Data by Open-Meteo.com, licensed under CC BY 4.0",
+        ...providerPayload,
+        cached: false,
+      };
+
+      try {
+        await WeatherCache.findOneAndUpdate(
+          { coordinatesKey: cacheKey },
+          {
+            $set: {
+              coordinatesKey: cacheKey,
+              latitude: lat,
+              longitude: lon,
+              payload,
+              expiresAt: new Date(
+                Date.now() + WEATHER_CACHE_TTL_SECONDS * 1000
+              ),
+            },
+          },
+          { upsert: true, returnDocument: "after" }
+        );
+      } catch (error) {
+        this.logger.warn("Weather cache write failed", error);
+      }
+
+      return payload;
     } catch (error) {
       this.handleError(error, true);
     }
