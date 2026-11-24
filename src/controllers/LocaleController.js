@@ -128,16 +128,46 @@ class LocaleController {
     }
     return res.status(200).json(locale);
   }
+  // * updates a locale; 200 with the updated document, 400 if invalid, 404 if not found
   async update(req, res) {
     const { id } = req.params;
     const { name, category, environment, description, lat, lon } = req.body;
 
-    // validate ID
-    // search locale
-    // validate fields (RN-01)
-    // update locale (w/out changing _id)
-    // return status 200 with updated document
-    // return errors: 400 (inválido), 404 (não encontrado), 500 (interno)
+    const toCoordinate = (value) =>
+      value === null || value === undefined || value === ""
+        ? NaN
+        : Number(value);
+
+    try {
+      const locale = await Locale.findById(id);
+      if (!locale) {
+        return res.status(404).json({ error: "Locale not found!" });
+      }
+
+      locale.name = name;
+      locale.category = category;
+      locale.environment = environment;
+      locale.description = description;
+      locale.location = {
+        type: "Point",
+        coordinates: [toCoordinate(lon), toCoordinate(lat)],
+      };
+
+      await locale.validate();
+      await locale.save();
+
+      return res.status(200).json(locale);
+    } catch (err) {
+      if (err.name === "CastError") {
+        return res.status(400).json({ error: "Invalid ID!" });
+      }
+
+      if (err.name === "ValidationError") {
+        return res.status(400).json({ error: "Validation error" });
+      }
+
+      return res.status(500).json({ error: "Internal error" });
+    }
   }
 }
 
