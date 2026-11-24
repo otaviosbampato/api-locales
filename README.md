@@ -1,190 +1,233 @@
 # Desafio Rolês API
 
-Esse repositório contém os códigos referentes ao Desafio Rolês API, do programa fellowship AI/R, contendo uma API pública para cadastro e consulta de atrações de "rolês" ao ar livre. A aplicação usa **NestJS** com adaptador HTTP **Express** e **Mongoose** para acessar o **MongoDB**.
+API REST pública para cadastro, consulta, atualização e exclusão de locais ao ar livre. O projeto foi desenvolvido em Node.js com TypeScript e também integra dados meteorológicos do Open-Meteo.
 
-## 📋 Arquitetura
+## Sumário
 
-- **Framework**: NestJS (TypeScript)
-- **HTTP**: Express
-- **Banco de dados**: MongoDB (com suporte a GeoJSON para busca por distância)
-- **Validação**: Zod
-- **Testes**: Node.js built-in test runner
+- [Visão geral](#visão-geral)
+- [Stack](#stack)
+- [Pré-requisitos](#pré-requisitos)
+- [Instalação](#instalação)
+- [Configuração](#configuração)
+- [Execução](#execução)
+- [API](#api)
+- [Regras de negócio](#regras-de-negócio)
+- [Exemplos](#exemplos)
+- [Testes](#testes)
+- [Documentação](#documentação)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Limitações conhecidas](#limitações-conhecidas)
+- [Erros comuns](#erros-comuns)
 
-## 🔧 Pré-requisitos
+## Visão geral
 
-- **Node.js 22.x LTS** (fixado em `.nvmrc`)
-- **npm 10.9.8+**
-- **MongoDB** (local ou gerenciado, ex. Atlas)
+O serviço permite manter um catálogo de locais como trilhas, cachoeiras, parques, mirantes e outros espaços naturais ou urbanos. Cada registro possui nome, categoria, ambiente, descrição e coordenadas geográficas armazenadas em GeoJSON `Point`.
 
-## 🚀 Setup e Instalação
+Todas as operações estão disponíveis sem autenticação nesta versão.
 
-### 1. Instalar dependências
+## Stack
+
+- Node.js 22
+- TypeScript
+- NestJS
+- Express
+- Mongoose
+- MongoDB
+- Zod
+- Open-Meteo Forecast
+- Test runner nativo do Node.js
+
+## Pré-requisitos
+
+- Node.js 22
+- npm
+- MongoDB local ou MongoDB Atlas
+
+## Instalação
+
+Instale as dependências exatamente conforme o lockfile:
 
 ```bash
 npm ci
 ```
 
-**Nota:** Use `npm ci` (clean install) em ambientes de CI/produção para garantir versões exatas.
+## Configuração
 
-### 2. Configurar variáveis de ambiente
-
-Copie `.env.example` para `.env` e ajuste os valores:
+Crie o arquivo de ambiente a partir do modelo:
 
 ```bash
 cp .env.example .env
 ```
 
-**Variáveis de ambiente (`.env`):**
+| Variável                    | Descrição                             | Padrão                          |
+| --------------------------- | ------------------------------------- | ------------------------------- |
+| `MONGODB_URI`               | URI de conexão com o MongoDB          | Obrigatória                     |
+| `MONGODB_DB`                | Nome do banco de dados                | Obrigatória                     |
+| `PORT`                      | Porta da API HTTP                     | `3333`                          |
+| `DUPLICATE_RADIUS_METERS`   | Raio usado na detecção de duplicidade | `100`                           |
+| `OPEN_METEO_BASE_URL`       | URL base do Open-Meteo Forecast       | `https://api.open-meteo.com/v1` |
+| `WEATHER_CACHE_TTL_SECONDS` | Validade do cache meteorológico       | `3600`                          |
 
-| Variável                  | Descrição                                     | Padrão        | Exemplo                                   |
-| ------------------------- | --------------------------------------------- | ------------- | ----------------------------------------- |
-| `MONGODB_URI`             | URL de conexão MongoDB                        | (obrigatória) | `mongodb://127.0.0.1:27017/desafio-roles` |
-| `MONGODB_DB`              | Nome do banco (referência)                    | (obrigatória) | `desafio-roles`                           |
-| `PORT`                    | Porta HTTP                                    | `3333`        | `3333`                                    |
-| `DUPLICATE_RADIUS_METERS` | Raio (m) para detecção de duplicidade (RN-03) | `100`         | `100`                                     |
-| `OPEN_METEO_BASE_URL`     | URL base do Open-Meteo Forecast               | (padrão público) | `https://api.open-meteo.com/v1`         |
-| `WEATHER_CACHE_TTL_SECONDS` | Validade do cache meteorológico em segundos | `3600`        | `3600`                                    |
+Exemplo de configuração local:
 
-### 3. MongoDB local (opcional)
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/desafio-roles
+MONGODB_DB=desafio-roles
+PORT=3333
+DUPLICATE_RADIUS_METERS=100
+OPEN_METEO_BASE_URL=https://api.open-meteo.com/v1
+WEATHER_CACHE_TTL_SECONDS=3600
+```
 
-Se estiver usando MongoDB localmente:
+Para usar MongoDB localmente:
 
 ```bash
-# macOS (via Homebrew)
-brew services start mongodb-community
-
-# Linux (via APT)
+# Linux
 sudo systemctl start mongod
 
+# macOS com Homebrew
+brew services start mongodb-community
+
 # Docker
-docker run -d -p 27017:27017 --name mongodb mongo:latest
+docker run -d --name mongodb -p 27017:27017 mongo:latest
 ```
 
-Verifique a conexão:
+> [!TIP]
+> Em ambiente gerenciado, utilize uma URI fornecida pelo provedor. Não compartilhe credenciais ou arquivos `.env` em repositórios públicos.
+
+## Execução
+
+Compile o projeto:
 
 ```bash
-mongosh "mongodb://127.0.0.1:27017/desafio-roles"
-```
-
-### 4. Build e execução
-
-```bash
-# Compilar TypeScript
 npm run build
-
-# Iniciar servidor
-npm start
-# Server rodando em http://localhost:3333
 ```
 
-Ou, para desenvolvimento com hot-reload:
+Inicie o servidor:
+
+```bash
+npm start
+```
+
+Para desenvolvimento com recarregamento automático:
 
 ```bash
 npm run dev
 ```
 
-## 📝 Requisitos Funcionais (RN)
+A API ficará disponível em `http://localhost:3333` por padrão.
 
-### RN-01: Cadastro de Local
+## API
 
-- Validação de campos: `name` (1–255 chars), `category` (10 valores), `environment` (nature/urban), `description` (1–200 chars)
-- Coordenadas: lat [-90, 90], lon [-180, 180]
-- **Matriz de compatibilidade categoria/ambiente:**
+### Endpoints
 
-| Categoria        | Ambientes     |
-| ---------------- | ------------- |
-| trail            | nature        |
-| waterfall        | nature        |
-| peak             | nature        |
-| camp_site        | nature        |
-| viewpoint        | nature, urban |
-| beach            | nature, urban |
-| nature_reserve   | nature, urban |
-| lake             | nature, urban |
-| park             | urban         |
-| botanical_garden | urban         |
+| Método   | Endpoint                   | Descrição                    |
+| -------- | -------------------------- | ---------------------------- |
+| `POST`   | `/locales`                 | Cadastra um local            |
+| `GET`    | `/locales?page=1&limit=10` | Lista locais paginados       |
+| `GET`    | `/locales/{id}`            | Consulta um local            |
+| `PUT`    | `/locales/{id}`            | Atualiza um local            |
+| `DELETE` | `/locales/{id}`            | Exclui um local              |
+| `GET`    | `/locales/{id}/forecast`   | Consulta a previsão do tempo |
 
-- Resposta: `201` com local criado; `400` se inválido; `409` se duplicado (ver RN-03)
+### Conteúdo de um local
 
-### RN-02: Leitura Pública
-
-- Listar locais paginados (padrão: página 1, limit 10)
-- Consultar local por ID
-- Resposta: `200` se encontrado; `404` se não existe; `400` se ID inválido
-
-### RN-03: Detecção de Duplicidade
-
-- Recusa cadastro com `409` se existe local da mesma **category** a até `DUPLICATE_RADIUS_METERS` metros (padrão 100m) com **nome semelhante**
-- **Critério de "nome semelhante"**: após normalização (sem acentos, sem maiúsculas, sem espaços extras)
-  - ✅ "Parque Ibirapuera" ≈ "parque ibirapuera" (iguais)
-  - ❌ "Parque do Ibirapuera" ≠ "Parque Ibirapuera" (diferentes)
-- Limitação conhecida: checagem e gravação não são atômicas; requisições simultâneas muito próximas podem passar juntas
-
-### RN-04: Atualização de Local
-
-- Validação idêntica a RN-01
-- ID não pode ser alterado
-- Resposta: `200` se atualizado; `404` se não existe; `400` se ID inválido ou dados inválidos; `409` se editado no mesmo dia (ver RN-05)
-
-### RN-05: Limite de Edição por Dia
-
-- Cada local pode ser editado **máximo 1 vez por dia UTC**
-- Dia UTC: 00:00 UTC a 23:59 UTC
-- Campo `lastEditedAt` armazenado no banco (não inclua na requisição)
-- Segunda edição no mesmo dia retorna `409`
-- Na próxima data UTC, local pode ser editado novamente
-
-### RN-06: Exclusão de Local
-
-- O local pode ser excluído fisicamente por meio de `DELETE /locales/{id}`
-- Resposta `204` com corpo vazio se excluído
-- Resposta `400` se o ID não for um ObjectID válido
-- Resposta `404` se o local não existir
-
-### RN-07: Previsão do Tempo
-
-- A previsão é consultada sob demanda no Open-Meteo Forecast usando a coordenada armazenada no local
-- Retorna precipitação, temperatura máxima/mínima e horários de nascer/pôr do sol
-- Resposta `200` se encontrada
-- Resposta `400` se o ID for inválido
-- Resposta `404` se o local não existir
-- Resposta `429` quando o provedor atingir o limite de requisições
-- Resposta `502` quando o provedor estiver indisponível ou responder dados inválidos
-- A resposta inclui atribuição ao Open-Meteo sob a licença CC BY 4.0
-- O cache opcional usa MongoDB com TTL de uma hora por coordenada arredondada em duas casas decimais
-
-## 📌 Tabela de Endpoints
-
-| Método | Endpoint                   | Descrição                         | Status                                               |
-| ------ | -------------------------- | --------------------------------- | ---------------------------------------------------- |
-| POST   | `/locales`                 | Cadastra um local (RN-01)         | 201 Created, 400 Bad Request, 409 Conflict           |
-| GET    | `/locales?page=1&limit=10` | Lista locais paginados (RN-02)    | 200 OK                                               |
-| GET    | `/locales/{id}`            | Consulta um local pelo ID (RN-02) | 200 OK, 400 Bad Request, 404 Not Found               |
-| PUT    | `/locales/{id}`            | Atualiza um local (RN-04, RN-05)  | 200 OK, 400 Bad Request, 404 Not Found, 409 Conflict |
-| DELETE | `/locales/{id}`            | Exclui um local (RN-06)           | 204 No Content, 400 Bad Request, 404 Not Found       |
-| GET    | `/locales/{id}/forecast`   | Consulta previsão (RN-07)         | 200 OK, 400 Bad Request, 404 Not Found, 429, 502     |
-
-## 📚 Documentação da API
-
-A especificação OpenAPI está em [`docs/openapi.yaml`](docs/openapi.yaml) e pode ser importada em:
-
-- **Swagger Editor**: https://editor.swagger.io
-- **Insomnia**: Menu → Import → Paste Raw Text
-- **Postman**: Import → Paste Raw Text
-
-## 🧪 Testes
-
-Executar testes de integração HTTP (usa MongoDB temporário):
-
-```bash
-npm test
+```json
+{
+  "name": "Parque Ibirapuera",
+  "category": "park",
+  "environment": "urban",
+  "description": "Parque do bairro",
+  "lat": -23.5874,
+  "lon": -46.6576
+}
 ```
 
-**Nota:** Na primeira execução, `mongodb-memory-server` pode precisar baixar um binário do MongoDB compatível com seu sistema. Não é necessário configurar o banco da aplicação para os testes.
+Os campos `lat` e `lon` são recebidos separadamente pelo contrato HTTP e armazenados no MongoDB como coordenadas GeoJSON:
 
-## 📤 Exemplos de Uso
+```json
+{
+  "type": "Point",
+  "coordinates": [-46.6576, -23.5874]
+}
+```
 
-### POST /locales (Cadastro)
+No GeoJSON, a ordem é `[longitude, latitude]`.
+
+## Regras de negócio
+
+### RN-01: Cadastro
+
+- `name`: texto não vazio, de 1 a 255 caracteres.
+- `category`: uma das categorias suportadas.
+- `environment`: `nature` ou `urban`.
+- `description`: texto não vazio, de 1 a 200 caracteres.
+- `lat`: número entre `-90` e `90`.
+- `lon`: número entre `-180` e `180`.
+- O ambiente deve ser compatível com a categoria.
+
+| Categoria          | Ambientes permitidos |
+| ------------------ | -------------------- |
+| `trail`            | `nature`             |
+| `waterfall`        | `nature`             |
+| `peak`             | `nature`             |
+| `camp_site`        | `nature`             |
+| `viewpoint`        | `nature`, `urban`    |
+| `beach`            | `nature`, `urban`    |
+| `nature_reserve`   | `nature`, `urban`    |
+| `lake`             | `nature`, `urban`    |
+| `park`             | `urban`              |
+| `botanical_garden` | `urban`              |
+
+### RN-02: Consulta pública
+
+- A listagem aceita `page` e `limit`.
+- `page` usa `1` por padrão.
+- `limit` usa `10` por padrão e é limitado a `100`.
+- Os registros são ordenados pelo `_id` para manter estabilidade entre páginas.
+
+### RN-03: Detecção de duplicidade
+
+O cadastro é recusado quando existe um local da mesma categoria dentro do raio configurado por `DUPLICATE_RADIUS_METERS`, com nome normalizado igual.
+
+A normalização remove acentos, converte o texto para minúsculas e reduz espaços extras.
+
+- `Parque Ibirapuera` e `parque ibirapuera` são considerados semelhantes.
+- `Parque do Ibirapuera` e `Parque Ibirapuera` são considerados diferentes.
+
+### RN-04: Atualização
+
+A atualização exige os mesmos dados e validações do cadastro. O `_id` não é alterado.
+
+### RN-05: Limite diário de edição
+
+Cada local pode ser editado uma vez por dia, usando o calendário UTC.
+
+- A primeira edição registra `lastEditedAt`.
+- Uma nova edição no mesmo dia UTC retorna `409 Conflict`.
+- O próximo dia UTC permite uma nova edição.
+
+### RN-06: Exclusão
+
+A exclusão é física, ou _hard delete_. Um local excluído não pode mais ser consultado por seu `_id`.
+
+### RN-07: Previsão do tempo
+
+A previsão é consultada sob demanda no Open-Meteo Forecast usando a coordenada do local. A resposta pode conter:
+
+- precipitação diária;
+- temperatura máxima e mínima;
+- horário de nascer do sol;
+- horário de pôr do sol;
+- indicação de dados obtidos do cache.
+
+Os dados são armazenados em cache no MongoDB por coordenadas arredondadas em duas casas decimais. O TTL padrão é de uma hora.
+
+Os dados do Open-Meteo são utilizados sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), conforme atribuição exigida pelo provedor.
+
+## Exemplos
+
+### Cadastrar um local
 
 ```bash
 curl -X POST http://localhost:3333/locales \
@@ -199,7 +242,7 @@ curl -X POST http://localhost:3333/locales \
   }'
 ```
 
-**Resposta (201):**
+Resposta:
 
 ```json
 {
@@ -217,56 +260,19 @@ curl -X POST http://localhost:3333/locales \
 }
 ```
 
-### GET /locales (Listagem paginada)
+### Listar locais
 
 ```bash
-curl "http://localhost:3333/locales?page=1&limit=5"
+curl "http://localhost:3333/locales?page=1&limit=10"
 ```
 
-**Resposta (200):**
-
-```json
-{
-  "data": [
-    {
-      "_id": "...",
-      "name": "...",
-      "category": "...",
-      "environment": "...",
-      "description": "...",
-      "location": { "type": "Point", "coordinates": [...] },
-      "lastEditedAt": null,
-      "__v": 0
-    }
-  ],
-  "page": 1,
-  "limit": 5,
-  "total": 25,
-  "totalPages": 5
-}
-```
-
-### GET /locales/{id} (Consulta por ID)
+### Consultar um local
 
 ```bash
 curl http://localhost:3333/locales/6b044af40ffca8b2224f1034
 ```
 
-**Resposta (200):** Local encontrado (mesmo schema do POST)
-
-**Resposta (400):** ID inválido
-
-```json
-{ "error": "Invalid ID!" }
-```
-
-**Resposta (404):** Local não encontrado
-
-```json
-{ "error": "Locale not found!" }
-```
-
-### PUT /locales/{id} (Atualização)
+### Atualizar um local
 
 ```bash
 curl -X PUT http://localhost:3333/locales/6b044af40ffca8b2224f1034 \
@@ -275,47 +281,25 @@ curl -X PUT http://localhost:3333/locales/6b044af40ffca8b2224f1034 \
     "name": "Parque Ibirapuera",
     "category": "park",
     "environment": "urban",
-    "description": "Parque do bairro corrigido",
+    "description": "Parque do bairro atualizado",
     "lat": -23.5874,
     "lon": -46.6576
   }'
 ```
 
-**Resposta (200):** Local atualizado com `lastEditedAt` preenchido
-
-**Resposta (409):** Já editado no dia atual
-
-```json
-{ "error": "Locale was already edited today!" }
-```
-
-### DELETE /locales/{id} (Exclusão)
+### Excluir um local
 
 ```bash
 curl -i -X DELETE http://localhost:3333/locales/6b044af40ffca8b2224f1034
 ```
 
-**Resposta (204):** Local excluído, sem corpo na resposta.
-
-**Resposta (400):** ID inválido
-
-```json
-{ "error": "Invalid ID!" }
-```
-
-**Resposta (404):** Local não encontrado
-
-```json
-{ "error": "Locale not found!" }
-```
-
-### GET /locales/{id}/forecast (Previsão)
+### Consultar a previsão
 
 ```bash
 curl http://localhost:3333/locales/6b044af40ffca8b2224f1034/forecast
 ```
 
-**Resposta (200):**
+Exemplo simplificado da resposta:
 
 ```json
 {
@@ -333,20 +317,58 @@ curl http://localhost:3333/locales/6b044af40ffca8b2224f1034/forecast
 }
 ```
 
-## ⚠️ Erros Comuns
+## Testes
 
-| Erro                                   | Causa                                                                                   | Solução                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `400 Validation error`                 | Campo inválido (tipo, tamanho, range)                                                   | Verifique `name` (1–255), `description` (1–200), coordenadas, categoria/ambiente compatíveis |
-| `400 Invalid ID!`                      | ID não é um ObjectID MongoDB válido                                                     | Use IDs retornados pela API (24 hex chars)                                                   |
-| `404 Locale not found!`                | Local não existe ou foi deletado                                                        | Verifique o ID                                                                               |
-| `409 Duplicate locale!`                | Local duplicado (mesma categoria, nome semelhante, distância < DUPLICATE_RADIUS_METERS) | Renomeie o local ou aumente a distância                                                      |
-| `409 Locale was already edited today!` | Tentou editar 2x no mesmo dia UTC                                                       | Aguarde até próximo dia UTC                                                                  |
+Os testes usam o MongoDB em memória e não exigem uma instância configurada para executar a aplicação:
 
-## 📖 Referência de Código
+```bash
+npm test
+```
 
-- **Slides originais**: [docs/slides.md](docs/slides.md)
-- **Schema de validação**: [src/schemas/LocaleSchema.ts](src/schemas/LocaleSchema.ts)
-- **Modelo MongoDB**: [src/models/Locale.ts](src/models/Locale.ts)
-- **Lógica de negócios**: [src/services/LocaleService.ts](src/services/LocaleService.ts)
-- **Rotas HTTP**: [src/controllers/LocaleController.ts](src/controllers/LocaleController.ts)
+O comando compila o projeto e executa os testes presentes em `tests/*.test.js`.
+
+Na primeira execução, `mongodb-memory-server` pode baixar um binário compatível com o MongoDB.
+
+## Documentação
+
+A especificação OpenAPI está disponível em [docs/openapi.yaml](docs/openapi.yaml).
+
+A especificação pode ser importada em ferramentas como Swagger Editor, Insomnia e Postman.
+
+Para visualizar e testar os endpoints no navegador, use o [Swagger Editor](https://editor.swagger.io/) e importe o arquivo da especificação.
+
+O escopo original do desafio está documentado em [docs/desafio-roles-fase-1.md](docs/desafio-roles-fase-1.md).
+
+## Estrutura do projeto
+
+```text
+src/
+  controllers/  Rotas HTTP
+  models/       Schemas Mongoose
+  schemas/      Validação Zod
+  services/     Regras de negócio e integrações
+  app.ts        Módulo NestJS
+  server.ts     Inicialização da aplicação
+tests/          Testes das regras RN-01 a RN-07
+docs/           OpenAPI e documentação do desafio
+dist/           JavaScript compilado
+```
+
+## Limitações conhecidas
+
+- Todas as operações são públicas nesta versão.
+- A detecção de duplicidade não é realizada por uma operação atômica. Requisições simultâneas podem criar registros próximos antes que uma delas consulte o banco.
+- Não há tratamento de concorrência por recurso além da atualização limitada por dia.
+- O cache meteorológico pode retornar dados da coordenada mais próxima em uma chave arredondada em duas casas decimais.
+
+## Erros comuns
+
+| Resposta                                    | Causa                                                     | Solução                                 |
+| ------------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| `400 Validation error`                      | Campo ausente, inválido ou fora do intervalo              | Verifique os tipos e limites dos campos |
+| `400 Invalid ID!`                           | O `_id` não é um ObjectID válido                          | Use um identificador retornado pela API |
+| `404 Locale not found!`                     | O local não existe ou foi excluído                        | Verifique o identificador               |
+| `409 Duplicate locale!`                     | Existe local próximo da mesma categoria e nome semelhante | Use outro nome ou coordenada            |
+| `409 Locale was already edited today!`      | O local já foi editado no dia UTC atual                   | Aguarde o próximo dia UTC               |
+| `429 Weather provider rate limit exceeded!` | O provedor excedeu o limite de requisições                | Aguarde antes de tentar novamente       |
+| `502 Weather provider unavailable!`         | O Open-Meteo está indisponível ou devolveu erro           | Tente novamente mais tarde              |
