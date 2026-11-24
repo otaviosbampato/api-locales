@@ -42,6 +42,8 @@ cp .env.example .env
 | `MONGODB_DB`              | Nome do banco (referência)                    | (obrigatória) | `desafio-roles`                           |
 | `PORT`                    | Porta HTTP                                    | `3333`        | `3333`                                    |
 | `DUPLICATE_RADIUS_METERS` | Raio (m) para detecção de duplicidade (RN-03) | `100`         | `100`                                     |
+| `OPEN_METEO_BASE_URL`     | URL base do Open-Meteo Forecast               | (padrão público) | `https://api.open-meteo.com/v1`         |
+| `WEATHER_CACHE_TTL_SECONDS` | Validade do cache meteorológico em segundos | `3600`        | `3600`                                    |
 
 ### 3. MongoDB local (opcional)
 
@@ -139,6 +141,18 @@ npm run dev
 - Resposta `400` se o ID não for um ObjectID válido
 - Resposta `404` se o local não existir
 
+### RN-07: Previsão do Tempo
+
+- A previsão é consultada sob demanda no Open-Meteo Forecast usando a coordenada armazenada no local
+- Retorna precipitação, temperatura máxima/mínima e horários de nascer/pôr do sol
+- Resposta `200` se encontrada
+- Resposta `400` se o ID for inválido
+- Resposta `404` se o local não existir
+- Resposta `429` quando o provedor atingir o limite de requisições
+- Resposta `502` quando o provedor estiver indisponível ou responder dados inválidos
+- A resposta inclui atribuição ao Open-Meteo sob a licença CC BY 4.0
+- O cache opcional usa MongoDB com TTL de uma hora por coordenada arredondada em duas casas decimais
+
 ## 📌 Tabela de Endpoints
 
 | Método | Endpoint                   | Descrição                         | Status                                               |
@@ -148,6 +162,7 @@ npm run dev
 | GET    | `/locales/{id}`            | Consulta um local pelo ID (RN-02) | 200 OK, 400 Bad Request, 404 Not Found               |
 | PUT    | `/locales/{id}`            | Atualiza um local (RN-04, RN-05)  | 200 OK, 400 Bad Request, 404 Not Found, 409 Conflict |
 | DELETE | `/locales/{id}`            | Exclui um local (RN-06)           | 204 No Content, 400 Bad Request, 404 Not Found       |
+| GET    | `/locales/{id}/forecast`   | Consulta previsão (RN-07)         | 200 OK, 400 Bad Request, 404 Not Found, 429, 502     |
 
 ## 📚 Documentação da API
 
@@ -292,6 +307,30 @@ curl -i -X DELETE http://localhost:3333/locales/6b044af40ffca8b2224f1034
 
 ```json
 { "error": "Locale not found!" }
+```
+
+### GET /locales/{id}/forecast (Previsão)
+
+```bash
+curl http://localhost:3333/locales/6b044af40ffca8b2224f1034/forecast
+```
+
+**Resposta (200):**
+
+```json
+{
+  "provider": "Open-Meteo",
+  "attribution": "Data by Open-Meteo.com, licensed under CC BY 4.0",
+  "daily": {
+    "time": ["2026-11-24"],
+    "precipitation_sum": [2.1],
+    "temperature_2m_max": [27.4],
+    "temperature_2m_min": [18.2],
+    "sunrise": ["2026-11-24T05:32"],
+    "sunset": ["2026-11-24T18:42"]
+  },
+  "cached": false
+}
 ```
 
 ## ⚠️ Erros Comuns
