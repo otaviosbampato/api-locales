@@ -1,16 +1,30 @@
 {
   "name": "desafio-roles-fase-1",
   "type": "module",
-  "packageManager": "yarn@4.18.0",
+  "packageManager": "npm@10.9.8",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "start": "node --env-file=.env dist/server.js",
+    "dev": "nodemon --exec \"tsx --env-file=.env\" src/server.ts",
+    "build": "tsc",
+    "test": "npm run build && node --test tests/*.test.js"
   },
   "dependencies": {
-    "express": "^5.3.0",
-    "mongoose": "^9.12.2"
+    "@nestjs/common": "^11.2.11",
+    "@nestjs/core": "^11.2.11",
+    "@nestjs/platform-express": "^11.2.11",
+    "mongoose": "^9.12.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "@types/node": "^20.10.6",
+    "mongodb-memory-server": "^11.4.0",
+    "nodemon": "^3.1.14",
+    "tsx": "^4.23.15",
+    "typescript": "^5.3.3"
   }
 }
