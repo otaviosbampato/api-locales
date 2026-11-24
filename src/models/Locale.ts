@@ -5,6 +5,7 @@ export interface ILocale extends Document {
   category: string;
   environment: string;
   description: string;
+  lastEditedAt?: Date;
   location: {
     type: "Point";
     coordinates: [number, number];
@@ -43,6 +44,7 @@ const LocaleSchema = new Schema({
     },
   },
   description: { type: String, required: true, trim: true, maxlength: 200 },
+  lastEditedAt: { type: Date },
   location: {
     type: { type: String, enum: ["Point"], required: true, default: "Point" },
     coordinates: {

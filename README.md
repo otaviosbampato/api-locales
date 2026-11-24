@@ -54,6 +54,8 @@ curl -X PUT http://localhost:3333/locales/<id> \
 
 Retorna `200` com o local atualizado. Retorna `400` se o ID for inválido ou se o corpo não respeitar as validações da RN-01, e `404` se o local não existir.
 
+Limite de edição (RN-05): cada local pode ser editado no máximo uma vez por dia. A segunda edição no mesmo dia retorna `409` (`{"error": "Locale was already edited today!"}`). O dia é calculado em UTC (00:00 UTC a 23:59 UTC). Na próxima data em UTC, o local pode ser editado novamente.
+
 Duplicidade (RN-03): o cadastro é recusado com `409` (`{"error": "Duplicate locale!"}`) se já existir local da mesma `category` a até `DUPLICATE_RADIUS_METERS` metros (padrão `100`) com nome igual. A validação do payload roda antes da checagem, então um payload inválido continua retornando `400`.
 
 Critério de "nome semelhante": os nomes são comparados após ignorar maiúsculas, acentos e espaços extras. Exemplo: "Parque Ibirapuera" e "parque  ibirapuera" são iguais; "Parque do Ibirapuera" não é igual a "Parque Ibirapuera".

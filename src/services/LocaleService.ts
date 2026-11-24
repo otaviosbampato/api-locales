@@ -29,6 +29,9 @@ const normalizeName = (name: string): string =>
 const toCoordinate = (value: string | number | null | undefined): number =>
   value === null || value === undefined || value === "" ? NaN : Number(value);
 
+const getUtcDayStart = (date = new Date()): Date =>
+  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+
 @Injectable()
 export class LocaleService {
   private readonly logger = new Logger(LocaleService.name);
@@ -127,8 +130,33 @@ export class LocaleService {
       };
 
       await locale.validate();
-      await locale.save();
-      return locale;
+      const updated = await Locale.findOneAndUpdate(
+        {
+          _id: locale._id,
+          $or: [
+            { lastEditedAt: { $exists: false } },
+            { lastEditedAt: { $lt: getUtcDayStart() } },
+          ],
+        },
+        {
+          $set: {
+            name: locale.name,
+            category: locale.category,
+            environment: locale.environment,
+            description: locale.description,
+            location: locale.location,
+            lastEditedAt: new Date(),
+          },
+        },
+        { returnDocument: "after", runValidators: true }
+      );
+
+      if (!updated) {
+        throw new ConflictException({
+          error: "Locale was already edited today!",
+        });
+      }
+      return updated;
     } catch (error) {
       this.handleError(error, true);
     }

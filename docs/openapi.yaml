@@ -90,6 +90,14 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Locale not found!
+        "409":
+          description: O local já foi editado no dia atual em UTC (RN-05)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Locale was already edited today!
         "500":
           $ref: "#/components/responses/InternalError"
     put:
