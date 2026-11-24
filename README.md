@@ -59,14 +59,14 @@ Crie o arquivo de ambiente a partir do modelo:
 cp .env.example .env
 ```
 
-| Variável | Descrição | Padrão |
-| --- | --- | --- |
-| `MONGODB_URI` | URI de conexão com o MongoDB | Obrigatória |
-| `MONGODB_DB` | Nome do banco de dados | Obrigatória |
-| `PORT` | Porta da API HTTP | `3333` |
-| `DUPLICATE_RADIUS_METERS` | Raio usado na detecção de duplicidade | `100` |
-| `OPEN_METEO_BASE_URL` | URL base do Open-Meteo Forecast | `https://api.open-meteo.com/v1` |
-| `WEATHER_CACHE_TTL_SECONDS` | Validade do cache meteorológico | `3600` |
+| Variável                    | Descrição                             | Padrão                          |
+| --------------------------- | ------------------------------------- | ------------------------------- |
+| `MONGODB_URI`               | URI de conexão com o MongoDB          | Obrigatória                     |
+| `MONGODB_DB`                | Nome do banco de dados                | Obrigatória                     |
+| `PORT`                      | Porta da API HTTP                     | `3333`                          |
+| `DUPLICATE_RADIUS_METERS`   | Raio usado na detecção de duplicidade | `100`                           |
+| `OPEN_METEO_BASE_URL`       | URL base do Open-Meteo Forecast       | `https://api.open-meteo.com/v1` |
+| `WEATHER_CACHE_TTL_SECONDS` | Validade do cache meteorológico       | `3600`                          |
 
 Exemplo de configuração local:
 
@@ -121,14 +121,14 @@ A API ficará disponível em `http://localhost:3333` por padrão.
 
 ### Endpoints
 
-| Método | Endpoint | Descrição |
-| --- | --- | --- |
-| `POST` | `/locales` | Cadastra um local |
-| `GET` | `/locales?page=1&limit=10` | Lista locais paginados |
-| `GET` | `/locales/{id}` | Consulta um local |
-| `PUT` | `/locales/{id}` | Atualiza um local |
-| `DELETE` | `/locales/{id}` | Exclui um local |
-| `GET` | `/locales/{id}/forecast` | Consulta a previsão do tempo |
+| Método   | Endpoint                   | Descrição                    |
+| -------- | -------------------------- | ---------------------------- |
+| `POST`   | `/locales`                 | Cadastra um local            |
+| `GET`    | `/locales?page=1&limit=10` | Lista locais paginados       |
+| `GET`    | `/locales/{id}`            | Consulta um local            |
+| `PUT`    | `/locales/{id}`            | Atualiza um local            |
+| `DELETE` | `/locales/{id}`            | Exclui um local              |
+| `GET`    | `/locales/{id}/forecast`   | Consulta a previsão do tempo |
 
 ### Conteúdo de um local
 
@@ -166,18 +166,18 @@ No GeoJSON, a ordem é `[longitude, latitude]`.
 - `lon`: número entre `-180` e `180`.
 - O ambiente deve ser compatível com a categoria.
 
-| Categoria | Ambientes permitidos |
-| --- | --- |
-| `trail` | `nature` |
-| `waterfall` | `nature` |
-| `peak` | `nature` |
-| `camp_site` | `nature` |
-| `viewpoint` | `nature`, `urban` |
-| `beach` | `nature`, `urban` |
-| `nature_reserve` | `nature`, `urban` |
-| `lake` | `nature`, `urban` |
-| `park` | `urban` |
-| `botanical_garden` | `urban` |
+| Categoria          | Ambientes permitidos |
+| ------------------ | -------------------- |
+| `trail`            | `nature`             |
+| `waterfall`        | `nature`             |
+| `peak`             | `nature`             |
+| `camp_site`        | `nature`             |
+| `viewpoint`        | `nature`, `urban`    |
+| `beach`            | `nature`, `urban`    |
+| `nature_reserve`   | `nature`, `urban`    |
+| `lake`             | `nature`, `urban`    |
+| `park`             | `urban`              |
+| `botanical_garden` | `urban`              |
 
 ### RN-02: Consulta pública
 
@@ -209,7 +209,7 @@ Cada local pode ser editado uma vez por dia, usando o calendário UTC.
 
 ### RN-06: Exclusão
 
-A exclusão é física, ou *hard delete*. Um local excluído não pode mais ser consultado por seu `_id`.
+A exclusão é física, ou _hard delete_. Um local excluído não pode mais ser consultado por seu `_id`.
 
 ### RN-07: Previsão do tempo
 
@@ -363,12 +363,12 @@ dist/           JavaScript compilado
 
 ## Erros comuns
 
-| Resposta | Causa | Solução |
-| --- | --- | --- |
-| `400 Validation error` | Campo ausente, inválido ou fora do intervalo | Verifique os tipos e limites dos campos |
-| `400 Invalid ID!` | O `_id` não é um ObjectID válido | Use um identificador retornado pela API |
-| `404 Locale not found!` | O local não existe ou foi excluído | Verifique o identificador |
-| `409 Duplicate locale!` | Existe local próximo da mesma categoria e nome semelhante | Use outro nome ou coordenada |
-| `409 Locale was already edited today!` | O local já foi editado no dia UTC atual | Aguarde o próximo dia UTC |
-| `429 Weather provider rate limit exceeded!` | O provedor excedeu o limite de requisições | Aguarde antes de tentar novamente |
-| `502 Weather provider unavailable!` | O Open-Meteo está indisponível ou devolveu erro | Tente novamente mais tarde |
+| Resposta                                    | Causa                                                     | Solução                                 |
+| ------------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| `400 Validation error`                      | Campo ausente, inválido ou fora do intervalo              | Verifique os tipos e limites dos campos |
+| `400 Invalid ID!`                           | O `_id` não é um ObjectID válido                          | Use um identificador retornado pela API |
+| `404 Locale not found!`                     | O local não existe ou foi excluído                        | Verifique o identificador               |
+| `409 Duplicate locale!`                     | Existe local próximo da mesma categoria e nome semelhante | Use outro nome ou coordenada            |
+| `409 Locale was already edited today!`      | O local já foi editado no dia UTC atual                   | Aguarde o próximo dia UTC               |
+| `429 Weather provider rate limit exceeded!` | O provedor excedeu o limite de requisições                | Aguarde antes de tentar novamente       |
+| `502 Weather provider unavailable!`         | O Open-Meteo está indisponível ou devolveu erro           | Tente novamente mais tarde              |
