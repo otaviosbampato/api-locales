@@ -172,6 +172,21 @@ export class LocaleService {
     }
   }
 
+  async destroy(id: string) {
+    try {
+      if (!localeIdSchema.safeParse(id).success) {
+        throw new BadRequestException({ error: "Invalid ID!" });
+      }
+
+      const locale = await Locale.findByIdAndDelete(id);
+      if (!locale) {
+        throw new NotFoundException({ error: "Locale not found!" });
+      }
+    } catch (error) {
+      this.handleError(error, true);
+    }
+  }
+
   private handleError(error: unknown, handleCastError = false): never {
     if (error instanceof HttpException) {
       throw error;
