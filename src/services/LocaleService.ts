@@ -46,6 +46,14 @@ const normalizeName = (name: string): string =>
 const getUtcDayStart = (date = new Date()): Date =>
   new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 
+const forecastDailySchema = z.object({
+  precipitation_sum: z.array(z.number().nullable()).min(1),
+  temperature_2m_max: z.array(z.number().nullable()).min(1),
+  temperature_2m_min: z.array(z.number().nullable()).min(1),
+  sunrise: z.array(z.string().nullable()).min(1),
+  sunset: z.array(z.string().nullable()).min(1),
+});
+
 @Injectable()
 export class LocaleService {
   private readonly logger = new Logger(LocaleService.name);
@@ -287,21 +295,7 @@ export class LocaleService {
         });
       }
 
-      const daily = providerPayload.daily as Record<string, unknown>;
-      const requiredDailyFields = [
-        "precipitation_sum",
-        "temperature_2m_max",
-        "temperature_2m_min",
-        "sunrise",
-        "sunset",
-      ];
-      if (
-        requiredDailyFields.some(
-          (field) =>
-            !Array.isArray(daily[field]) ||
-            (daily[field] as unknown[]).length === 0
-        )
-      ) {
+      if (!forecastDailySchema.safeParse(providerPayload.daily).success) {
         throw new BadGatewayException({
           error: "Weather provider returned invalid data!",
         });
