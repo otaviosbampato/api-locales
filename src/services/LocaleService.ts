@@ -215,7 +215,10 @@ export class LocaleService {
       const cacheKey = `${latKey},${lonKey}`;
 
       try {
-        const cached = await WeatherCache.findOne({ coordinatesKey: cacheKey });
+        const cached = await WeatherCache.findOne({
+          coordinatesKey: cacheKey,
+          expiresAt: { $gt: new Date() },
+        });
         if (cached) {
           return {
             ...cached.payload,
