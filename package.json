@@ -1,5 +1,6 @@
 {
   "name": "desafio-roles-fase-1",
+  "description": "API REST para catálogo de locais ao ar livre, com validação geoespacial, regras de negócio testadas e previsão do tempo via Open-Meteo.",
   "type": "module",
   "packageManager": "npm@10.9.8",
   "engines": {
