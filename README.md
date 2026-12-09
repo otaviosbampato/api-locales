@@ -4,6 +4,32 @@ API REST para um catálogo de locais ao ar livre (trilhas, cachoeiras, parques, 
 
 API feita como projeto pessoal com foco em modelagem, validação, testes e um processo de desenvolvimento guiado por especificação.
 
+## Sumário
+
+- [Visão geral](#visão-geral)
+- [Destaques](#destaques)
+- [Entregas](#entregas)
+- [Processo de desenvolvimento](#processo-de-desenvolvimento)
+- [Stack](#stack)
+- [Instalação e configuração](#instalação-e-configuração)
+- [Execução](#execução)
+- [Testes](#testes)
+- [API](#api)
+- [Regras de negócio](#regras-de-negócio)
+- [Decisões de design](#decisões-de-design)
+- [Limitações e próximos passos](#limitações-e-próximos-passos)
+- [Documentação](#documentação)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Autor](#autor)
+
+## Visão geral
+
+O serviço mantém um catálogo de locais como trilhas, cachoeiras, parques, mirantes e outros espaços naturais ou urbanos. Cada registro tem nome, categoria, ambiente, descrição e coordenadas geográficas, armazenadas como GeoJSON `Point`.
+
+Além do cadastro e da manutenção, a API consulta a previsão do tempo de cada local no Open-Meteo, para que quem vai sair possa checar as condições antes.
+
+Todas as operações estão disponíveis sem autenticação nesta versão.
+
 ## Destaques
 
 - **Dados geoespaciais.** Coordenadas armazenadas como GeoJSON `Point` com índice `2dsphere`. A duplicidade é verificada por proximidade com `$near` no MongoDB.
@@ -14,12 +40,12 @@ API feita como projeto pessoal com foco em modelagem, validação, testes e um p
 
 ## Processo de desenvolvimento
 
-O projeto foi construído com **desenvolvimento guiado por especificação** (_spec-driven development_) e com apoio de **ferramentas de IA**.
+O projeto foi construído com **desenvolvimento guiado por especificação** (_spec-driven development_) e com apoio de **ferramentas de IA**, como o Claude Code.
 
 1. **Especificação primeiro.** As regras estão numeradas e são normativas em [docs/spec.md](docs/spec.md): RN-01 a RN-07, com critérios explícitos para validação, duplicidade, edição, exclusão e previsão.
 2. **Contrato antes do código.** Os endpoints, schemas e erros estão descritos em [docs/openapi.yaml](docs/openapi.yaml).
 3. **Testes por regra.** Cada regra tem sua suíte em `tests/rnXX.test.js`, adicionada junto da implementação.
-4. **IA como ferramenta de implementação.** O histórico do repositório registra o uso do GitHub Copilot como co-autor de commits. A IA acelera a escrita de código; a especificação, os critérios de aceite e a revisão do resultado permanecem sob responsabilidade do desenvolvedor.
+4. **IA como ferramenta de implementação.** A IA acelera a escrita de código. A especificação, os critérios de aceite e a revisão do resultado permanecem sob responsabilidade do desenvolvedor.
 
 ## Stack
 
@@ -30,34 +56,25 @@ O projeto foi construído com **desenvolvimento guiado por especificação** (_s
 - Open-Meteo Forecast
 - Testes com `node --test` e `mongodb-memory-server`
 
-## Como executar
+## Instalação e configuração
 
-Pré-requisitos: Node.js 22 e MongoDB (local, Docker ou Atlas).
+Pré-requisitos:
+
+- Node.js 22
+- npm
+- MongoDB local, em Docker ou no MongoDB Atlas
+
+Instale as dependências exatamente conforme o lockfile:
 
 ```bash
 npm ci
-cp .env.example .env   # ajuste MONGODB_URI e MONGODB_DB
-npm run dev            # desenvolvimento, com recarregamento automático
 ```
 
-Para MongoDB local com Docker:
+Crie o arquivo de ambiente a partir do modelo:
 
 ```bash
-docker run -d --name mongodb -p 27017:27017 mongo:latest
+cp .env.example .env
 ```
-
-> [!TIP]
-> Em ambiente gerenciado, utilize uma URI fornecida pelo provedor.
-> Para produção local, compile e rode o build:
-
-```bash
-npm run build
-npm start
-```
-
-A API sobe em `http://localhost:3333` por padrão.
-
-### Variáveis de ambiente
 
 | Variável                    | Descrição                          | Padrão                          |
 | --------------------------- | ---------------------------------- | ------------------------------- |
@@ -68,13 +85,57 @@ A API sobe em `http://localhost:3333` por padrão.
 | `OPEN_METEO_BASE_URL`       | URL base do Open-Meteo Forecast    | `https://api.open-meteo.com/v1` |
 | `WEATHER_CACHE_TTL_SECONDS` | Validade do cache meteorológico    | `3600`                          |
 
-### Testes
+Exemplo de configuração local:
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/desafio-roles
+MONGODB_DB=desafio-roles
+PORT=3333
+DUPLICATE_RADIUS_METERS=100
+OPEN_METEO_BASE_URL=https://api.open-meteo.com/v1
+WEATHER_CACHE_TTL_SECONDS=3600
+```
+
+Para usar MongoDB localmente:
+
+```bash
+# Linux
+sudo systemctl start mongod
+
+# macOS com Homebrew
+brew services start mongodb-community
+
+# Docker
+docker run -d --name mongodb -p 27017:27017 mongo:latest
+```
+
+> [!TIP]
+> Em ambiente gerenciado, utilize a URI fornecida pelo provedor. Não compartilhe credenciais nem arquivos `.env` em repositórios públicos.
+
+## Execução
+
+Para desenvolvimento, com recarregamento automático:
+
+```bash
+npm run dev
+```
+
+Para produção local, compile o projeto e inicie o servidor:
+
+```bash
+npm run build
+npm start
+```
+
+A API ficará disponível em `http://localhost:3333` por padrão.
+
+## Testes
 
 ```bash
 npm test
 ```
 
-O comando compila o projeto e executa `tests/*.test.js`. Na primeira execução, o `mongodb-memory-server` pode baixar um binário do MongoDB.
+Os testes usam um MongoDB em memória e não exigem uma instância configurada para executar a aplicação. O comando compila o projeto e executa `tests/*.test.js`. Na primeira execução, o `mongodb-memory-server` pode baixar um binário compatível com o MongoDB.
 
 ## API
 
@@ -87,7 +148,33 @@ O comando compila o projeto e executa `tests/*.test.js`. Na primeira execução,
 | `DELETE` | `/locales/{id}`            | Exclui um local (`204`)      |
 | `GET`    | `/locales/{id}/forecast`   | Consulta a previsão do tempo |
 
-Exemplo de cadastro:
+### Conteúdo de um local
+
+```json
+{
+  "name": "Parque Ibirapuera",
+  "category": "park",
+  "environment": "urban",
+  "description": "Parque do bairro",
+  "lat": -23.5874,
+  "lon": -46.6576
+}
+```
+
+Os campos `lat` e `lon` são recebidos separadamente pelo contrato HTTP e armazenados no MongoDB como coordenadas GeoJSON:
+
+```json
+{
+  "type": "Point",
+  "coordinates": [-46.6576, -23.5874]
+}
+```
+
+No GeoJSON, a ordem é `[longitude, latitude]`. A conversão na gravação evita o erro comum de coordenadas invertidas.
+
+### Exemplos
+
+Cadastrar um local:
 
 ```bash
 curl -X POST http://localhost:3333/locales \
@@ -120,17 +207,76 @@ Resposta (`201`):
 }
 ```
 
-A API recebe `lat` e `lon` separados e os converte para GeoJSON na gravação. Como o GeoJSON usa a ordem `[longitude, latitude]`, essa conversão evita um erro comum de coordenadas invertidas.
+Listar locais:
+
+```bash
+curl "http://localhost:3333/locales?page=1&limit=10"
+```
+
+Consultar um local:
+
+```bash
+curl http://localhost:3333/locales/6b044af40ffca8b2224f1034
+```
+
+Atualizar um local:
+
+```bash
+curl -X PUT http://localhost:3333/locales/6b044af40ffca8b2224f1034 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Parque Ibirapuera",
+    "category": "park",
+    "environment": "urban",
+    "description": "Parque do bairro atualizado",
+    "lat": -23.5874,
+    "lon": -46.6576
+  }'
+```
+
+Excluir um local:
+
+```bash
+curl -i -X DELETE http://localhost:3333/locales/6b044af40ffca8b2224f1034
+```
+
+Consultar a previsão:
+
+```bash
+curl http://localhost:3333/locales/6b044af40ffca8b2224f1034/forecast
+```
+
+Exemplo simplificado da resposta:
+
+```json
+{
+  "provider": "Open-Meteo",
+  "attribution": "Data by Open-Meteo.com, licensed under CC BY 4.0",
+  "daily": {
+    "time": ["2026-11-24"],
+    "precipitation_sum": [2.1],
+    "temperature_2m_max": [27.4],
+    "temperature_2m_min": [18.2],
+    "sunrise": ["2026-11-24T05:32"],
+    "sunset": ["2026-11-24T18:42"]
+  },
+  "cached": false
+}
+```
 
 ### Erros
 
-| Status | Quando                                                                                                |
-| ------ | ----------------------------------------------------------------------------------------------------- |
-| `400`  | Payload inválido (`Validation error`) ou ID malformado (`Invalid ID!`)                                |
-| `404`  | Local inexistente ou excluído (`Locale not found!`)                                                   |
-| `409`  | Duplicidade (`Duplicate locale!`) ou segunda edição no mesmo dia (`Locale was already edited today!`) |
-| `429`  | Limite de requisições do Open-Meteo atingido                                                          |
-| `502`  | Open-Meteo indisponível ou com resposta fora do formato esperado                                      |
+| Status | Mensagem                                  | Causa                                                       | Solução                                 |
+| ------ | ----------------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| `400`  | `Validation error`                        | Campo ausente, inválido ou fora do intervalo                | Verifique os tipos e limites dos campos |
+| `400`  | `Invalid ID!`                             | O `_id` não é um ObjectId válido                            | Use um identificador retornado pela API |
+| `404`  | `Locale not found!`                       | O local não existe ou foi excluído                          | Verifique o identificador               |
+| `409`  | `Duplicate locale!`                       | Existe local próximo da mesma categoria com nome semelhante | Use outro nome ou coordenada            |
+| `409`  | `Locale was already edited today!`        | O local já foi editado no dia UTC atual                     | Aguarde o próximo dia UTC               |
+| `429`  | `Weather provider rate limit exceeded!`   | O Open-Meteo excedeu o limite de requisições                | Aguarde antes de tentar novamente       |
+| `502`  | `Weather provider unavailable!`           | O Open-Meteo está indisponível ou devolveu erro             | Tente novamente mais tarde              |
+| `502`  | `Weather provider returned invalid data!` | O Open-Meteo devolveu uma resposta fora do formato esperado | Tente novamente mais tarde              |
+| `500`  | `Internal error`                          | Falha inesperada, como banco indisponível                   | Consulte os logs do servidor            |
 
 ## Regras de negócio
 
@@ -144,7 +290,17 @@ A API recebe `lat` e `lon` separados e os converte para GeoJSON na gravação. C
 | RN-06 | Exclusão física                                                        | [rn06.test.js](tests/rn06.test.js) |
 | RN-07 | Previsão do tempo com atribuição, cache e tratamento de falhas         | [rn07.test.js](tests/rn07.test.js) |
 
-A especificação completa, com os critérios de cada regra, está em [docs/spec.md](docs/spec.md).
+Resumo de cada regra:
+
+- **RN-01 (cadastro).** `name` e `description` são textos não vazios, de 1 a 255 e 1 a 200 caracteres. `category` é uma das 10 categorias suportadas. `environment` é `nature` ou `urban`, compatível com a categoria. `lat` está entre `-90` e `90`, e `lon` entre `-180` e `180`.
+- **RN-02 (consulta pública).** A listagem aceita `page` (padrão `1`) e `limit` (padrão `10`, máximo `100`). Os registros são ordenados por `_id`, o que mantém a paginação estável entre requisições.
+- **RN-03 (duplicidade).** O cadastro é recusado quando existe um local da mesma categoria a até `DUPLICATE_RADIUS_METERS` com nome normalizado igual. A normalização remove acentos, converte para minúsculas e reduz espaços extras. `Parque Ibirapuera` e `parque ibirapuera` são semelhantes. `Parque do Ibirapuera` e `Parque Ibirapuera` são diferentes.
+- **RN-04 (atualização).** A atualização exige os mesmos dados e validações do cadastro. O `_id` não é alterado.
+- **RN-05 (limite diário).** Cada local pode ser editado uma vez por dia, usando o calendário UTC. A primeira edição registra `lastEditedAt`. Uma nova edição no mesmo dia UTC retorna `409`. O próximo dia UTC permite nova edição.
+- **RN-06 (exclusão).** A exclusão é física (_hard delete_). Um local excluído não pode mais ser consultado pelo seu `_id`.
+- **RN-07 (previsão).** A previsão é consultada sob demanda no Open-Meteo, usando a coordenada do local, e inclui precipitação diária, temperatura máxima e mínima, nascer e pôr do sol. O resultado é cacheado no MongoDB por coordenada arredondada a duas casas decimais, com TTL de uma hora. Os dados são usados sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), conforme a atribuição exigida pelo provedor.
+
+A especificação completa, com os critérios de cada regra e os casos de borda, está em [docs/spec.md](docs/spec.md).
 
 ## Decisões de design
 
@@ -158,11 +314,14 @@ A especificação completa, com os critérios de cada regra, está em [docs/spec
 Limitações conhecidas:
 
 - Todas as operações são públicas. Não há autenticação nem controle de dono do recurso.
-- A verificação de duplicidade não é atômica. Duas requisições simultâneas podem criar locais próximos antes que uma consulte o banco.
+- A edição não verifica duplicidade. Um `PUT` pode produzir dois locais que o cadastro recusaria.
+- A verificação de duplicidade no cadastro não é atômica. Duas requisições simultâneas podem criar locais próximos antes que uma consulte o banco.
 - O cache meteorológico retorna a previsão do ponto arredondado, não da coordenada exata.
+- Não há CORS configurado nem limitação de taxa própria.
 
 Próximos passos possíveis:
 
+- Aplicar a verificação de duplicidade também à edição.
 - Autenticação e controle de dono do recurso.
 - Índice único ou transação para tornar a verificação de duplicidade atômica.
 - Lint e análise estática (ESLint, Prettier, Semgrep, Gitleaks).
@@ -171,10 +330,10 @@ Próximos passos possíveis:
 
 ## Documentação
 
-- [docs/spec.md](docs/spec.md): especificação funcional e regras de negócio.
-- [docs/openapi.yaml](docs/openapi.yaml): contrato OpenAPI 3.0. Pode ser importado no [Swagger Editor](https://editor.swagger.io/), Insomnia ou Postman.
+- [docs/spec.md](docs/spec.md): especificação funcional, regras de negócio, modelo de dados e lacunas conhecidas.
+- [docs/openapi.yaml](docs/openapi.yaml): contrato OpenAPI 3.0. Pode ser importado no [Swagger Editor](https://editor.swagger.io/), Insomnia ou Postman para visualizar e testar os endpoints.
 
-## Estrutura
+## Estrutura do projeto
 
 ```text
 src/
